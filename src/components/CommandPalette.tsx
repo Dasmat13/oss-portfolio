@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Search, X, GitPullRequest, Terminal, ExternalLink, CornerDownLeft } from 'lucide-react';
-import { ALL_PULL_REQUESTS, KREW_PLUGINS, FEATURED_PROJECTS, PROFILE, type PullRequest } from '../data/portfolioData';
+import { ExternalLink, GitPullRequest, Search, Terminal, X } from 'lucide-react';
+import { ALL_PULL_REQUESTS, FEATURED_PROJECTS, KREW_PLUGINS, PROFILE, type PullRequest } from '../data/portfolioData';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -11,7 +11,7 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string;
-  category: 'PR' | 'Plugin' | 'Project' | 'Action';
+  category: 'PR' | 'Tool' | 'Project' | 'Link';
   title: string;
   subtitle: string;
   icon: ReactNode;
@@ -27,36 +27,34 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [isOpen]);
 
   const allItems: PaletteItem[] = useMemo(() => {
     const list: PaletteItem[] = [];
 
-    // 1. Krew Plugins
-    KREW_PLUGINS.forEach(plugin => {
+    KREW_PLUGINS.forEach(tool => {
       list.push({
-        id: `plugin-${plugin.name}`,
-        category: 'Plugin',
-        title: plugin.name,
-        subtitle: `Krew Plugin: ${plugin.installCmd}`,
-        icon: <Terminal size={14} className="palette-icon-purple" />,
+        id: `tool-${tool.name}`,
+        category: 'Tool',
+        title: tool.name,
+        subtitle: tool.installCmd,
+        icon: <Terminal size={14} />,
         action: () => {
-          window.location.hash = '#krew';
+          window.location.hash = '#tools';
           onClose();
         }
       });
     });
 
-    // 2. Projects
     FEATURED_PROJECTS.forEach(proj => {
       list.push({
         id: `project-${proj.title}`,
         category: 'Project',
         title: proj.title,
-        subtitle: proj.tagline,
-        icon: <Terminal size={14} className="palette-icon-cyan" />,
+        subtitle: proj.note,
+        icon: <Terminal size={14} />,
         action: () => {
           window.location.hash = '#projects';
           onClose();
@@ -64,13 +62,12 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
       });
     });
 
-    // 3. Quick Actions
     list.push({
-      id: 'action-github',
-      category: 'Action',
-      title: 'Open GitHub Profile',
+      id: 'link-github',
+      category: 'Link',
+      title: 'GitHub Profile',
       subtitle: PROFILE.github,
-      icon: <ExternalLink size={14} className="palette-icon-green" />,
+      icon: <ExternalLink size={14} />,
       action: () => {
         window.open(PROFILE.github, '_blank');
         onClose();
@@ -78,25 +75,24 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
     });
 
     list.push({
-      id: 'action-linkedin',
-      category: 'Action',
-      title: 'Open LinkedIn Profile',
-      subtitle: PROFILE.linkedin,
-      icon: <ExternalLink size={14} className="palette-icon-cyan" />,
+      id: 'link-devstats',
+      category: 'Link',
+      title: 'CNCF DevStats',
+      subtitle: PROFILE.devstats,
+      icon: <ExternalLink size={14} />,
       action: () => {
-        window.open(PROFILE.linkedin, '_blank');
+        window.open(PROFILE.devstats, '_blank');
         onClose();
       }
     });
 
-    // 4. Pull Requests
     ALL_PULL_REQUESTS.forEach(pr => {
       list.push({
         id: `pr-${pr.repo}-${pr.number}`,
         category: 'PR',
         title: `#${pr.number} ${pr.title}`,
-        subtitle: `${pr.repo} • [${pr.state.toUpperCase()}] • ${pr.sig}`,
-        icon: <GitPullRequest size={14} className="palette-icon-amber" />,
+        subtitle: `${pr.repo} · ${pr.state} · ${pr.sig}`,
+        icon: <GitPullRequest size={14} />,
         action: () => {
           onSelectPr(pr);
           onClose();
@@ -108,12 +104,15 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
   }, [onClose, onSelectPr]);
 
   const filteredItems = useMemo(() => {
-    if (!query.trim()) return allItems.slice(0, 15);
+    if (!query.trim()) return allItems.slice(0, 14);
     const q = query.toLowerCase();
-    return allItems.filter(item =>
-      item.title.toLowerCase().includes(q) ||
-      item.subtitle.toLowerCase().includes(q)
-    ).slice(0, 15);
+    return allItems
+      .filter(
+        item =>
+          item.title.toLowerCase().includes(q) ||
+          item.subtitle.toLowerCase().includes(q)
+      )
+      .slice(0, 14);
   }, [allItems, query]);
 
   useEffect(() => {
@@ -149,26 +148,24 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
   return (
     <div className="palette-backdrop" onClick={onClose}>
       <div className="palette-modal" onClick={e => e.stopPropagation()}>
-        <div className="palette-search-box">
-          <Search size={18} className="palette-search-icon" />
+        <div className="palette-input-row">
+          <Search size={15} className="palette-search-icon" />
           <input
             ref={inputRef}
             type="text"
-            placeholder="Type a PR number, project name, or keyword..."
+            placeholder="Search PRs, repositories, or tools..."
             value={query}
             onChange={e => setQuery(e.target.value)}
             className="palette-input"
           />
-          <button onClick={onClose} className="palette-close-btn">
-            <X size={16} />
+          <button type="button" onClick={onClose} className="palette-close" aria-label="Close">
+            <X size={15} />
           </button>
         </div>
 
-        <div className="palette-results-list">
+        <div className="palette-list">
           {filteredItems.length === 0 ? (
-            <div className="palette-empty">
-              No matching PRs or commands found for "{query}".
-            </div>
+            <div className="palette-empty">No matches for &ldquo;{query}&rdquo;.</div>
           ) : (
             filteredItems.map((item, idx) => (
               <div
@@ -177,30 +174,21 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
                 onMouseEnter={() => setSelectedIndex(idx)}
                 className={`palette-item ${selectedIndex === idx ? 'selected' : ''}`}
               >
-                <div className="palette-item-icon">
-                  {item.icon}
-                </div>
-                <div className="palette-item-text">
+                <span className="palette-item-icon">{item.icon}</span>
+                <div className="palette-item-body">
                   <span className="palette-item-title">{item.title}</span>
-                  <span className="palette-item-subtitle">{item.subtitle}</span>
+                  <span className="palette-item-sub">{item.subtitle}</span>
                 </div>
-                <div className="palette-item-end">
-                  <span className="palette-category-badge">{item.category}</span>
-                  {selectedIndex === idx && (
-                    <CornerDownLeft size={13} className="palette-enter-icon" />
-                  )}
-                </div>
+                <span className="palette-item-cat">{item.category}</span>
               </div>
             ))
           )}
         </div>
 
         <div className="palette-footer">
-          <div className="palette-keys-hint">
-            <span><kbd>↑</kbd> <kbd>↓</kbd> to navigate</span>
-            <span><kbd>↵</kbd> to select</span>
-            <span><kbd>esc</kbd> to dismiss</span>
-          </div>
+          <span>↑↓ navigate</span>
+          <span>↵ select</span>
+          <span>esc close</span>
         </div>
       </div>
     </div>

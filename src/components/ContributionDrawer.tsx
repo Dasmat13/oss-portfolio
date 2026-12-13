@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { X, GitPullRequest, GitMerge, ExternalLink, Copy, Check, Calendar, Tag, Code2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, GitMerge, GitPullRequest, X } from 'lucide-react';
 import type { PullRequest } from '../data/portfolioData';
 
 interface ContributionDrawerProps {
@@ -24,141 +24,88 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
   const handleCopyLink = () => {
     navigator.clipboard.writeText(pr.url);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const getStateColor = (state: string) => {
-    switch (state) {
-      case 'merged': return 'state-merged';
-      case 'open': return 'state-open';
-      default: return 'state-closed';
-    }
+    setTimeout(() => setCopied(false), 1800);
   };
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
       <div className="drawer-panel" onClick={e => e.stopPropagation()}>
-        {/* Drawer Header */}
         <div className="drawer-header">
-          <div className="drawer-header-left">
-            <span className={`drawer-state-badge ${getStateColor(pr.state)}`}>
-              {pr.state === 'merged' ? <GitMerge size={14} /> : <GitPullRequest size={14} />}
-              <span>{pr.state.toUpperCase()}</span>
+          <div className="drawer-header-meta">
+            <span className={`pr-state state-${pr.state}`}>
+              {pr.state === 'merged' ? <GitMerge size={12} /> : <GitPullRequest size={12} />}
+              <span>{pr.state}</span>
             </span>
-            <span className="drawer-repo-tag">{pr.repo}</span>
-            <span className="drawer-pr-num">#{pr.number}</span>
+            <span className="drawer-repo">{pr.repo}</span>
+            <span className="drawer-num">#{pr.number}</span>
           </div>
-          <button onClick={onClose} className="drawer-close-btn" title="Close drawer (Esc)">
-            <X size={18} />
+          <button type="button" onClick={onClose} className="drawer-close" title="Close (Esc)" aria-label="Close">
+            <X size={16} />
           </button>
         </div>
 
-        {/* Drawer Content */}
-        <div className="drawer-content">
+        <div className="drawer-body">
           <h2 className="drawer-title">{pr.title}</h2>
 
-          <div className="drawer-meta-grid">
-            <div className="meta-item">
-              <span className="meta-label">
-                <Tag size={13} />
-                <span>SIG / Subsystem</span>
-              </span>
-              <span className="meta-value sig-value">{pr.sig}</span>
+          <dl className="drawer-meta-list">
+            <div className="drawer-meta-row">
+              <dt>Area</dt>
+              <dd>{pr.sig}</dd>
             </div>
-
-            <div className="meta-item">
-              <span className="meta-label">
-                <Code2 size={13} />
-                <span>Tech Stack</span>
-              </span>
-              <span className="meta-value tech-value">{pr.tech}</span>
+            <div className="drawer-meta-row">
+              <dt>Stack</dt>
+              <dd>{pr.tech}</dd>
             </div>
-
-            <div className="meta-item">
-              <span className="meta-label">
-                <Calendar size={13} />
-                <span>Created Date</span>
-              </span>
-              <span className="meta-value">{pr.created_at}</span>
+            <div className="drawer-meta-row">
+              <dt>Created</dt>
+              <dd>{pr.created_at}</dd>
             </div>
-
-            <div className="meta-item">
-              <span className="meta-label">
-                <Calendar size={13} />
-                <span>Last Updated</span>
-              </span>
-              <span className="meta-value">{pr.updated_at}</span>
+            <div className="drawer-meta-row">
+              <dt>Updated</dt>
+              <dd>{pr.updated_at}</dd>
             </div>
-          </div>
+          </dl>
 
-          {/* Problem Statement & Impact */}
-          <div className="drawer-section">
-            <h3 className="section-title">Technical Problem & Patch Impact</h3>
-            <div className="drawer-impact-box">
-              <p>
-                {pr.impact ||
-                  'Upstream patch addressing controller reliability, webhook safety checks, API stability, or test deterministic execution in Kubernetes ecosystem components.'}
-              </p>
+          {pr.impact && (
+            <div className="drawer-block">
+              <h3 className="drawer-block-title">Summary</h3>
+              <p className="drawer-summary">{pr.impact}</p>
             </div>
-          </div>
+          )}
 
-          {/* Labels if available */}
           {pr.labels && pr.labels.length > 0 && (
-            <div className="drawer-section">
-              <h3 className="section-title">GitHub Labels</h3>
-              <div className="drawer-labels-row">
+            <div className="drawer-block">
+              <h3 className="drawer-block-title">Labels</h3>
+              <div className="drawer-labels">
                 {pr.labels.map(label => (
-                  <span key={label} className="gh-label-pill">
-                    {label}
-                  </span>
+                  <span key={label} className="gh-label">{label}</span>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Upstream Repository Details */}
-          <div className="drawer-section">
-            <h3 className="section-title">Upstream Repository</h3>
-            <div className="repo-info-box">
-              <div className="repo-info-row">
-                <span className="repo-name">{pr.repo}</span>
-                <a
-                  href={`https://github.com/${pr.repo}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="repo-link"
-                >
-                  View Repo <ExternalLink size={12} />
-                </a>
-              </div>
-              <p className="repo-note">
-                {pr.repo.startsWith('kubernetes') || pr.repo.startsWith('cilium') || pr.repo.startsWith('backstage') || pr.repo.startsWith('argoproj') || pr.repo.startsWith('helm') || pr.repo.startsWith('meshery') || pr.repo.startsWith('prometheus-operator')
-                  ? 'Upstream Kubernetes subproject or CNCF project.'
-                  : pr.repo.startsWith('mindersec')
-                    ? 'OpenSSF security tooling project.'
-                    : 'Open-source upstream repository.'}
-              </p>
-            </div>
+          <div className="drawer-block">
+            <h3 className="drawer-block-title">Repository</h3>
+            <a
+              href={`https://github.com/${pr.repo}`}
+              target="_blank"
+              rel="noreferrer"
+              className="drawer-repo-link"
+            >
+              <span>github.com/{pr.repo}</span>
+              <ExternalLink size={12} />
+            </a>
           </div>
         </div>
 
-        {/* Drawer Footer Actions */}
         <div className="drawer-footer">
-          <button
-            onClick={handleCopyLink}
-            className={`drawer-action-btn secondary ${copied ? 'copied' : ''}`}
-          >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copied ? 'Link Copied' : 'Copy PR URL'}</span>
+          <button type="button" onClick={handleCopyLink} className="drawer-btn secondary">
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            <span>{copied ? 'Copied' : 'Copy PR URL'}</span>
           </button>
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noreferrer"
-            className="drawer-action-btn primary"
-          >
-            <span>Open on GitHub</span>
-            <ExternalLink size={14} />
+          <a href={pr.url} target="_blank" rel="noreferrer" className="drawer-btn primary">
+            <span>View on GitHub</span>
+            <ExternalLink size={13} />
           </a>
         </div>
       </div>

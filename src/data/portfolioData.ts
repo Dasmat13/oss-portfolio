@@ -13,26 +13,24 @@ export interface PullRequest {
   labels?: string[];
 }
 
-export interface KrewPlugin {
+export interface CliTool {
   name: string;
   repo: string;
   installCmd: string;
   description: string;
   tech: string[];
-  features: string[];
   url: string;
-  krewPr: string;
+  referenceUrl?: string;
+  referenceLabel?: string;
   version: string;
 }
 
 export interface Project {
   title: string;
-  tagline: string;
   description: string;
   tech: string[];
   url: string;
-  badge: string;
-  badgeTone: 'cyan' | 'green' | 'purple' | 'amber';
+  note: string;
 }
 
 export interface Certification {
@@ -46,95 +44,79 @@ export const PROFILE = {
   name: 'Dasmat Hansda',
   handle: 'Dasmat13',
   title: 'Cloud Native & Go Systems Engineer',
-  tagline: 'Go CLI tooling, Kubernetes controllers, admission webhooks, and security-focused automation.',
-  bio: 'Contributor across Kubernetes SIGs (Kueue, LeaderWorkerSet, Kubespray Cilium reviewer, Core), CNCF projects (Backstage, Cilium, Argo CD, Meshery), and OpenSSF Minder. Author of 2 official Krew plugins, wiretrim, and whystuck.',
+  bio: 'Go and Kubernetes contributor across Kueue, LeaderWorkerSet, Kubespray (Cilium plugin reviewer), Backstage, Cilium, and OpenSSF Minder. Author of kubecorrelate, kubectl-tripwire, whystuck, and wiretrim.',
   location: 'Rourkela, India',
   github: 'https://github.com/Dasmat13',
   linkedin: 'https://www.linkedin.com/in/dasmat-hansda-591625324/',
   devstats: 'https://devstats.cluster.fun/?user=dasmat13',
   email: 'hansdadasmat06@gmail.com',
-  avatar: 'https://avatars.githubusercontent.com/u/164524276?v=4',
-  statusText: 'Kubespray Cilium Reviewer'
+  avatar: 'https://avatars.githubusercontent.com/u/164524276?v=4'
 };
 
-export const KREW_PLUGINS: KrewPlugin[] = [
+export const KREW_PLUGINS: CliTool[] = [
   {
     name: 'kubecorrelate',
     repo: 'Dasmat13/kubecorrelate',
     installCmd: 'kubectl krew install kubecorrelate',
-    description: 'Live CLI telemetry stream multiplexing container logs, Kubernetes events, config updates, and node pressures.',
-    tech: ['Go', 'client-go', 'Kubernetes API', 'Krew'],
-    features: [
-      'Tracks rolling updates and correlates pod restarts with node memory/disk pressure',
-      'Deduplicates noisy event bursts into a single chronological terminal stream',
-      'Single self-contained binary with zero cluster-side agent overhead',
-      'Approved and merged into official kubernetes-sigs/krew-index (v0.1.6)'
-    ],
+    description: 'CLI stream that correlates container logs, Kubernetes events, rollout updates, and node pressure signals in a single view.',
+    tech: ['Go', 'client-go', 'Krew'],
     url: 'https://github.com/Dasmat13/kubecorrelate',
-    krewPr: 'https://github.com/kubernetes-sigs/krew-index/pull/6078',
+    referenceUrl: 'https://github.com/kubernetes-sigs/krew-index/pull/6078',
+    referenceLabel: 'krew-index #6078',
     version: 'v0.1.6'
   },
   {
     name: 'kubectl-tripwire',
     repo: 'Dasmat13/kubectl-tripwire',
     installCmd: 'kubectl krew install tripwire',
-    description: 'Admission webhook failure-chain analyzer that flags silent timeouts, latency spikes, and risky fail-closed rules.',
-    tech: ['Go', 'AdmissionReview API', 'Webhooks', 'Krew'],
-    features: [
-      'Probes registered ValidatingWebhook and MutatingWebhook endpoints with live checks',
-      'Surfaces cascading outage paths when webhooks return 500 or time out',
-      'Audits failurePolicy: Fail rules targeting control-plane namespaces',
-      'Approved and merged into official kubernetes-sigs/krew-index (v0.1.0)'
-    ],
+    description: 'Admission webhook analyzer that probes webhook endpoints and flags timeout risks or fail-closed rules on control-plane namespaces.',
+    tech: ['Go', 'AdmissionReview', 'Krew'],
     url: 'https://github.com/Dasmat13/kubectl-tripwire',
-    krewPr: 'https://github.com/kubernetes-sigs/krew-index/pull/6107',
+    referenceUrl: 'https://github.com/kubernetes-sigs/krew-index/pull/6107',
+    referenceLabel: 'krew-index #6107',
+    version: 'v0.1.0'
+  },
+  {
+    name: 'whystuck',
+    repo: 'Dasmat13/whystuck',
+    installCmd: 'go install github.com/Dasmat13/whystuck/cmd/whystuck@latest',
+    description: 'Zero-dependency Go CLI and kubectl plugin that traces Pending workloads across native scheduling, Kueue, Karpenter, PVCs, and crash loops.',
+    tech: ['Go 1.24', 'kubectl plugin', 'Kueue', 'Karpenter'],
+    url: 'https://github.com/Dasmat13/whystuck',
+    version: 'v0.1.0'
+  },
+  {
+    name: 'wiretrim',
+    repo: 'Dasmat13/wiretrim',
+    installCmd: 'go install github.com/Dasmat13/wiretrim/cmd/wiretrim@latest',
+    description: 'Prefix-cache-safe local HTTP proxy that compacts noisy tool logs, redacts leaked keys and .env secrets pre-egress, and exposes a /_ui/ diff viewer.',
+    tech: ['Go 1.24', 'HTTP Proxy', 'Secret Redaction'],
+    url: 'https://github.com/Dasmat13/wiretrim',
     version: 'v0.1.0'
   }
 ];
 
 export const FEATURED_PROJECTS: Project[] = [
   {
-    title: 'wiretrim — Token Proxy & Secret Firewall',
-    tagline: 'Prefix-cache-safe HTTP proxy and pre-egress secret redaction for AI coding agents.',
-    description: 'Zero-dependency Go 1.24 localhost proxy that cuts coding-agent token bloat without breaking prompt caching, redacts PEM keys, JWTs, API tokens, and .env secrets pre-egress, and serves a live /_ui/ diff viewer.',
-    tech: ['Go 1.24', 'HTTP Proxy', 'Secret Redaction', 'DevTools UI'],
-    url: 'https://github.com/Dasmat13/wiretrim',
-    badge: 'v0.1.0 · Go Stdlib',
-    badgeTone: 'purple'
-  },
-  {
-    title: 'whystuck — Kubernetes Blocker Tracer',
-    tagline: 'Single-command dependency tracer for Pending pods, Kueue workloads, and Karpenter nodes.',
-    description: 'Zero-dependency Go CLI and kubectl plugin that correlates native scheduler limits, Kueue quotas, Karpenter NodeClaims, PVCs, and OOMKilled crashes, with offline snapshot bundles and Mermaid graphs.',
-    tech: ['Go 1.24', 'kubectl plugin', 'Kueue', 'Karpenter'],
-    url: 'https://github.com/Dasmat13/whystuck',
-    badge: 'v0.1.0 · kubectl plugin',
-    badgeTone: 'cyan'
-  },
-  {
     title: 'GitWorld Engine',
-    tagline: 'GitHub Action that turns live repository activity into an animated pixel-art SVG city.',
-    description: 'TypeScript SVG engine running on GitHub Actions schedules: commits grow buildings, repositories form districts, and open issues spawn monsters directly on a GitHub profile README.',
-    tech: ['TypeScript', 'GitHub Actions', 'SVG Renderer'],
+    description: 'GitHub Action and TypeScript SVG engine that renders repository commits, issues, and language activity as an animated pixel-art city for profile READMEs.',
+    tech: ['TypeScript', 'GitHub Actions', 'SVG'],
     url: 'https://github.com/Dasmat13/git-world-action',
-    badge: '5 Stars · GitHub Action',
-    badgeTone: 'amber'
+    note: '5 stars · GitHub Action'
   },
   {
-    title: 'CropDesk — Direct Agri Marketplace Engine',
-    tagline: 'Peer-to-peer agricultural commodity exchange (IJSRP 2025).',
-    description: 'Geo-proximity bid matching engine (Score = Bid*0.6 + Proximity*0.4) deployed on AWS EC2 with Socket.io real-time bidding and Docker containerization.',
-    tech: ['Node.js', 'Express', 'Socket.io', 'MongoDB', 'AWS EC2', 'Docker'],
+    title: 'CropDesk',
+    description: 'Peer-to-peer agricultural marketplace with geo-proximity bid scoring (Bid * 0.6 + Proximity * 0.4), Socket.io real-time updates, and Docker deployment on AWS EC2.',
+    tech: ['Node.js', 'Express', 'Socket.io', 'MongoDB', 'Docker'],
     url: 'https://github.com/Dasmat13/cropdesk',
-    badge: 'IJSRP 2025 Published',
-    badgeTone: 'green'
+    note: 'Published · IJSRP 2025'
   }
 ];
 
 export const CERTIFICATIONS: Certification[] = [
   {
     title: 'Kubespray Cilium Network Plugin Reviewer',
-    badge: 'SIG Reviewer',
+    badge: 'Reviewer',
     issuer: 'kubernetes-sigs/kubespray',
     focus: 'Appointed reviewer for Cilium CNI networking roles, BGP configuration, and cluster lifecycle automation (#13802).'
   },
@@ -142,19 +124,19 @@ export const CERTIFICATIONS: Certification[] = [
     title: 'Microsoft Certified: Azure Security Engineer Associate',
     badge: 'AZ-500',
     issuer: 'Microsoft',
-    focus: 'Identity governance, privileged access, network threat mitigation, host security, and encryption in Azure.'
+    focus: 'Identity governance, RBAC, network threat mitigation, host security, and encryption in Azure.'
   },
   {
     title: 'Microsoft Certified: Azure Administrator Associate',
     badge: 'AZ-104',
     issuer: 'Microsoft',
-    focus: 'Azure virtual networking, compute workloads, RBAC policies, storage tiers, and Entra ID.'
+    focus: 'Azure virtual networking, compute workloads, storage policies, and Entra ID.'
   },
   {
     title: 'AWS Prompt-Builder 2025 (Top 5 of 100+ Teams)',
     badge: 'Top 5%',
     issuer: 'Amazon Web Services',
-    focus: 'System architecture, prompt efficiency optimization, and LLM agent orchestration.'
+    focus: 'Prompt efficiency and agent workflow design.'
   }
 ];
 
