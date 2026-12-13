@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Check, Copy, ExternalLink, FileText, MapPin } from 'lucide-react';
-import { CONTRIBUTION_WEEKS, METRICS, ORGANIZATIONS, PROFILE } from '../data/portfolioData';
+import { CONTRIBUTION_WEEKS, METRICS, ORGANIZATIONS, PROFILE, REPO_BREAKDOWN } from '../data/portfolioData';
 
 export const IntroSection: FC = () => {
   const [copied, setCopied] = useState(false);
@@ -146,6 +146,34 @@ export const IntroSection: FC = () => {
           <span className="heatmap-cell lvl-3" />
           <span className="heatmap-cell lvl-4" />
           <span>More</span>
+        </div>
+
+        <div className="breakdown-wrap">
+          <div className="breakdown-header">
+            <span className="breakdown-title">Merged PR distribution</span>
+            <span className="breakdown-sub">{METRICS.mergedPrs} merged across {METRICS.cncfRepos} upstream repos</span>
+          </div>
+          <div className="breakdown-bar" role="img" aria-label="Merged PR distribution by repository">
+            {REPO_BREAKDOWN.map(seg => (
+              <div
+                key={seg.label}
+                className={`breakdown-seg seg-${seg.color}`}
+                style={{ width: `${(seg.count / METRICS.mergedPrs) * 100}%` }}
+                title={`${seg.label}: ${seg.count} merged PRs`}
+              />
+            ))}
+          </div>
+          <div className="breakdown-legend">
+            {REPO_BREAKDOWN.map(seg => (
+              <span key={seg.label} className="breakdown-item">
+                <i className={`b-dot seg-${seg.color}`} />
+                <span>{seg.label}</span>
+                <span className="breakdown-pct">
+                  {seg.count} ({Math.round((seg.count / METRICS.mergedPrs) * 100)}%)
+                </span>
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </section>

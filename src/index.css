@@ -516,6 +516,98 @@ code, kbd {
   color: var(--text-muted);
 }
 
+/* Repo Breakdown */
+
+.breakdown-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.breakdown-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.breakdown-title {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.breakdown-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.breakdown-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg);
+  gap: 2px;
+}
+
+.breakdown-seg.seg-kueue,
+.b-dot.seg-kueue {
+  background: #58a6ff;
+}
+
+.breakdown-seg.seg-lws,
+.b-dot.seg-lws {
+  background: #a371f7;
+}
+
+.breakdown-seg.seg-backstage,
+.b-dot.seg-backstage {
+  background: #3fb950;
+}
+
+.breakdown-seg.seg-k8s,
+.b-dot.seg-k8s {
+  background: #d29922;
+}
+
+.breakdown-seg.seg-other,
+.b-dot.seg-other {
+  background: #8b949e;
+}
+
+.breakdown-legend {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.breakdown-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.b-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.breakdown-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 /* Upstream Highlights */
 
 .highlights-list {
@@ -751,6 +843,41 @@ code, kbd {
 }
 
 /* PR Explorer */
+
+.explorer-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  border-right: 1px solid var(--border);
+}
+
+.mode-btn:last-child {
+  border-right: none;
+}
+
+.mode-btn.active {
+  background: var(--bg-subtle);
+  color: var(--text);
+  font-weight: 500;
+}
 
 .pr-controls {
   display: flex;
@@ -1007,6 +1134,15 @@ code, kbd {
 }
 
 .pr-sig {
+  color: var(--text-muted);
+}
+
+.issue-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--text-muted);
 }
 
@@ -1443,6 +1579,91 @@ code, kbd {
   font-size: 0.88rem;
   color: var(--text-secondary);
   line-height: 1.55;
+}
+
+.drawer-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.drawer-diff-header .drawer-block-title {
+  margin-bottom: 0;
+}
+
+.drawer-diff-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.diff-add {
+  color: var(--open);
+}
+
+.diff-del {
+  color: #f85149;
+}
+
+.diff-files {
+  color: var(--text-muted);
+}
+
+.drawer-muted {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.drawer-files-list {
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.drawer-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+}
+
+.drawer-file-row:last-child {
+  border-bottom: none;
+}
+
+.drawer-file-name {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.drawer-file-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .drawer-labels {
