@@ -44,7 +44,7 @@ export const PROFILE = {
   name: 'Dasmat Hansda',
   handle: 'Dasmat13',
   title: 'Cloud Native & Go Systems Engineer',
-  bio: 'Go and Kubernetes contributor across Kueue, LeaderWorkerSet, Kubespray (Cilium plugin reviewer), Backstage, Cilium, and OpenSSF Minder. Author of kubecorrelate, kubectl-tripwire, whystuck, and wiretrim.',
+  bio: 'Member of kubernetes-sigs and backstage GitHub organizations. Go and Kubernetes contributor across Kueue, LeaderWorkerSet, Kubespray (Cilium plugin reviewer), Cilium, and OpenSSF Minder. Author of kubecorrelate, kubectl-tripwire, whystuck, and wiretrim.',
   location: 'Rourkela, India',
   github: 'https://github.com/Dasmat13',
   linkedin: 'https://www.linkedin.com/in/dasmat-hansda-591625324/',
@@ -122,7 +122,38 @@ export const FEATURED_PROJECTS: Project[] = [
   }
 ];
 
+export interface OrganizationMembership {
+  login: string;
+  role: string;
+  url: string;
+  avatar: string;
+  description: string;
+}
+
+export const ORGANIZATIONS: OrganizationMembership[] = [
+  {
+    login: 'kubernetes-sigs',
+    role: 'Org Member · Kubespray Cilium Reviewer',
+    url: 'https://github.com/kubernetes-sigs',
+    avatar: 'https://avatars.githubusercontent.com/u/36015203?v=4',
+    description: 'Kubernetes Special Interest Groups'
+  },
+  {
+    login: 'backstage',
+    role: 'Org Member',
+    url: 'https://github.com/backstage',
+    avatar: 'https://avatars.githubusercontent.com/u/72526453?v=4',
+    description: 'CNCF Backstage Developer Portal'
+  }
+];
+
 export const CERTIFICATIONS: Certification[] = [
+  {
+    title: 'Kubernetes SIGs & Backstage Organization Member',
+    badge: 'Org Member',
+    issuer: 'github.com/kubernetes-sigs · github.com/backstage',
+    focus: 'Active member of both CNCF GitHub organizations across Kueue, LeaderWorkerSet, Kubespray, and Backstage.'
+  },
   {
     title: 'Kubespray Cilium Network Plugin Reviewer',
     badge: 'Reviewer',
@@ -4234,7 +4265,7 @@ export interface Article {
 export const UPSTREAM_HIGHLIGHTS: UpstreamHighlight[] = [
   {
     repo: 'kubernetes-sigs/kueue',
-    role: 'Contributor',
+    role: 'kubernetes-sigs Member',
     stats: '72 merged PRs · 38 issues',
     summary: 'Extended kueuectl CLI with cohort/topology flags, output shell completion, hyphenated resource support, and toleration validation. Added DisableStatefulSetWorkloadNameFallback feature gate, workload name annotation fallback, and kueueviz scheduling views.',
     prs: [
@@ -4246,7 +4277,7 @@ export const UPSTREAM_HIGHLIGHTS: UpstreamHighlight[] = [
   },
   {
     repo: 'kubernetes-sigs/lws',
-    role: 'Contributor',
+    role: 'kubernetes-sigs Member',
     stats: '23 merged PRs · 13 issues',
     summary: 'Graduated the LeaderWorkerSet configuration API to v1, hardened admission webhooks against replica overflow and deadlock configs, fixed controller nil-pointer/deletion lifecycle bugs, and added Helm upgrade e2e coverage.',
     prs: [
@@ -4269,7 +4300,7 @@ export const UPSTREAM_HIGHLIGHTS: UpstreamHighlight[] = [
   },
   {
     repo: 'backstage/backstage',
-    role: 'Contributor',
+    role: 'backstage Member',
     stats: '11 merged PRs (incl. community-plugins)',
     summary: 'Isolated DOMPurify instances in TechDocs to prevent sanitizer hook pollution, fixed missing GitHub App installation handling, fixed catalog-backend 400 validation errors, and added viewer-aware scaffolder filtering.',
     prs: [

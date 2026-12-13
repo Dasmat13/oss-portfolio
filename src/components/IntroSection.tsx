@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FC } from 'react';
 import { Check, Copy, ExternalLink, FileText, MapPin } from 'lucide-react';
-import { CONTRIBUTION_WEEKS, METRICS, PROFILE } from '../data/portfolioData';
+import { CONTRIBUTION_WEEKS, METRICS, ORGANIZATIONS, PROFILE } from '../data/portfolioData';
 
 export const IntroSection: FC = () => {
   const [copied, setCopied] = useState(false);
@@ -31,6 +31,23 @@ export const IntroSection: FC = () => {
           </div>
 
           <p className="profile-bio">{PROFILE.bio}</p>
+
+          <div className="org-badges-row" aria-label="GitHub organizations">
+            {ORGANIZATIONS.map(org => (
+              <a
+                key={org.login}
+                href={org.url}
+                target="_blank"
+                rel="noreferrer"
+                className="org-badge-link"
+                title={org.description}
+              >
+                <img src={org.avatar} alt={org.login} className="org-avatar" />
+                <span className="org-login">{org.login}</span>
+                <span className="org-role-tag">{org.role}</span>
+              </a>
+            ))}
+          </div>
 
           <div className="intro-links">
             <a href={PROFILE.resumeUrl} target="_blank" rel="noreferrer" className="text-link">
