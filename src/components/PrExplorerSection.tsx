@@ -68,6 +68,7 @@ export const PrExplorerSection: FC<PrExplorerSectionProps> = ({ onSelectPr }) =>
   const [activeTab, setActiveTab] = useState('all');
   const [selectedRepo, setSelectedRepo] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'merged'>('newest');
   const [visibleCount, setVisibleCount] = useState(12);
 
   const repoCounts = useMemo(() => {
@@ -83,7 +84,7 @@ export const PrExplorerSection: FC<PrExplorerSectionProps> = ({ onSelectPr }) =>
   }, []);
 
   const filteredPrs = useMemo(() => {
-    return ALL_PULL_REQUESTS.filter(pr => {
+    const list = ALL_PULL_REQUESTS.filter(pr => {
       if (!matchesTab(pr, activeTab)) return false;
       if (selectedRepo && pr.repo !== selectedRepo) return false;
 
@@ -99,7 +100,13 @@ export const PrExplorerSection: FC<PrExplorerSectionProps> = ({ onSelectPr }) =>
 
       return true;
     });
-  }, [activeTab, selectedRepo, searchQuery]);
+
+    if (sortBy === 'merged') {
+      const rank = { merged: 0, open: 1, closed: 2 };
+      return [...list].sort((a, b) => rank[a.state] - rank[b.state]);
+    }
+    return list;
+  }, [activeTab, selectedRepo, searchQuery, sortBy]);
 
   return (
     <section id="prs" className="page-section">
@@ -111,7 +118,25 @@ export const PrExplorerSection: FC<PrExplorerSectionProps> = ({ onSelectPr }) =>
           </p>
         </div>
 
-        <div className="pr-search-box">
+        <div className="pr-controls">
+          <div className="sort-toggle" role="group" aria-label="Sort pull requests">
+            <button
+              type="button"
+              onClick={() => setSortBy('newest')}
+              className={`sort-btn ${sortBy === 'newest' ? 'active' : ''}`}
+            >
+              Newest
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy('merged')}
+              className={`sort-btn ${sortBy === 'merged' ? 'active' : ''}`}
+            >
+              Merged first
+            </button>
+          </div>
+
+          <div className="pr-search-box">
           <Search size={14} className="pr-search-icon" />
           <input
             type="text"
@@ -133,6 +158,7 @@ export const PrExplorerSection: FC<PrExplorerSectionProps> = ({ onSelectPr }) =>
               <X size={13} />
             </button>
           )}
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HeaderNav } from './components/HeaderNav';
 import { IntroSection } from './components/IntroSection';
+import { UpstreamHighlights } from './components/UpstreamHighlights';
 import { ToolsSection } from './components/ToolsSection';
 import { PrExplorerSection } from './components/PrExplorerSection';
 import { ProjectsAndCredentials } from './components/ProjectsAndCredentials';
@@ -26,7 +27,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const sections = ['overview', 'tools', 'prs', 'projects', 'credentials'];
+    const sections = ['overview', 'highlights', 'tools', 'prs', 'projects', 'credentials'];
     const handleScroll = () => {
       const scrollPos = window.scrollY + 140;
       for (const id of sections) {
@@ -55,6 +56,7 @@ export default function App() {
 
       <main className="main-container">
         <IntroSection />
+        <UpstreamHighlights />
         <ToolsSection />
         <PrExplorerSection onSelectPr={pr => setSelectedPr(pr)} />
         <ProjectsAndCredentials />

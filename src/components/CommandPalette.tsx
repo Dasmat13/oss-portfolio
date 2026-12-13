@@ -63,6 +63,18 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
     });
 
     list.push({
+      id: 'link-resume',
+      category: 'Link',
+      title: 'Open Resume (PDF)',
+      subtitle: 'Dasmat Hansda — Resume',
+      icon: <ExternalLink size={14} />,
+      action: () => {
+        window.open(PROFILE.resumeUrl, '_blank');
+        onClose();
+      }
+    });
+
+    list.push({
       id: 'link-github',
       category: 'Link',
       title: 'GitHub Profile',

@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { Search } from 'lucide-react';
+import { FileText, Search } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import { GithubIcon, LinkedinIcon } from './Icons';
 
@@ -10,6 +10,7 @@ interface HeaderNavProps {
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'highlights', label: 'Impact' },
   { id: 'tools', label: 'CLI Tools' },
   { id: 'prs', label: 'Contributions' },
   { id: 'projects', label: 'Projects' },
@@ -48,6 +49,17 @@ export const HeaderNav: FC<HeaderNavProps> = ({ onOpenPalette, activeSection }) 
             <span className="search-trigger-label">Search PRs…</span>
             <kbd className="kbd-hint">⌘K</kbd>
           </button>
+
+          <a
+            href={PROFILE.resumeUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="resume-nav-btn"
+            title="View Resume (PDF)"
+          >
+            <FileText size={13} />
+            <span>Resume</span>
+          </a>
 
           <a
             href={PROFILE.github}

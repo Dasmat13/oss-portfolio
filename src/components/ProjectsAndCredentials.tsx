@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { CERTIFICATIONS, FEATURED_PROJECTS } from '../data/portfolioData';
+import { ARTICLES, CERTIFICATIONS, EDUCATION, FEATURED_PROJECTS } from '../data/portfolioData';
 
 const STACK_ROWS = [
   { label: 'Languages', value: 'Go 1.24, TypeScript, Python, Bash' },
@@ -15,9 +15,9 @@ export const ProjectsAndCredentials: FC = () => {
       <section id="projects" className="page-section">
         <div className="section-header">
           <div>
-            <h2 className="section-title">Selected Projects</h2>
+            <h2 className="section-title">Selected Projects &amp; Writing</h2>
             <p className="section-subtitle">
-              Additional systems, automation, and research repositories.
+              Simulation, automation, research projects, and technical articles.
             </p>
           </div>
         </div>
@@ -46,6 +46,30 @@ export const ProjectsAndCredentials: FC = () => {
             </article>
           ))}
         </div>
+
+        <div className="articles-wrap">
+          <h3 className="subsection-title">Technical Writing (Dev.to)</h3>
+          <div className="articles-list">
+            {ARTICLES.map(article => (
+              <a
+                key={article.url}
+                href={article.url}
+                target="_blank"
+                rel="noreferrer"
+                className="article-row"
+              >
+                <div className="article-main">
+                  <span className="article-title">{article.title}</span>
+                  <span className="article-topic">{article.topic}</span>
+                </div>
+                <div className="article-right">
+                  <span className="article-date">{article.date}</span>
+                  <ExternalLink size={12} />
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section id="credentials" className="page-section credentials-grid">
@@ -66,7 +90,7 @@ export const ProjectsAndCredentials: FC = () => {
         </div>
 
         <div className="cred-col">
-          <h2 className="section-title">Technical Stack</h2>
+          <h2 className="section-title">Technical Stack &amp; Education</h2>
           <dl className="stack-table">
             {STACK_ROWS.map(row => (
               <div key={row.label} className="stack-row">
@@ -74,6 +98,12 @@ export const ProjectsAndCredentials: FC = () => {
                 <dd className="stack-value">{row.value}</dd>
               </div>
             ))}
+            <div className="stack-row">
+              <dt className="stack-label">Education</dt>
+              <dd className="stack-value">
+                {EDUCATION.degree} · {EDUCATION.school} ({EDUCATION.period})
+              </dd>
+            </div>
           </dl>
         </div>
       </section>

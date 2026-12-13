@@ -49,6 +49,8 @@ export const PROFILE = {
   github: 'https://github.com/Dasmat13',
   linkedin: 'https://www.linkedin.com/in/dasmat-hansda-591625324/',
   devstats: 'https://devstats.cluster.fun/?user=dasmat13',
+  devto: 'https://dev.to/dasmat13',
+  resumeUrl: `${import.meta.env.BASE_URL}resume.pdf`,
   email: 'hansdadasmat06@gmail.com',
   avatar: 'https://avatars.githubusercontent.com/u/164524276?v=4'
 };
@@ -97,6 +99,13 @@ export const KREW_PLUGINS: CliTool[] = [
 ];
 
 export const FEATURED_PROJECTS: Project[] = [
+  {
+    title: 'open-ev-sim',
+    description: 'Pure-Python forward-facing electric vehicle powertrain simulator modeling 1-RC Thevenin battery dynamics, PMSM efficiency maps, and regenerative braking.',
+    tech: ['Python', 'Physics Simulation', 'Battery Modeling'],
+    url: 'https://github.com/Dasmat13/open-ev-sim',
+    note: 'Open Source · EV Simulator'
+  },
   {
     title: 'GitWorld Engine',
     description: 'GitHub Action and TypeScript SVG engine that renders repository commits, issues, and language activity as an animated pixel-art city for profile READMEs.',
@@ -4130,7 +4139,10 @@ export const METRICS = {
   mergedPrs: ALL_PULL_REQUESTS.filter(p => p.state === 'merged').length,
   openPrs: ALL_PULL_REQUESTS.filter(p => p.state === 'open').length,
   closedPrs: ALL_PULL_REQUESTS.filter(p => p.state === 'closed').length,
-  totalContributions: 1201,
+  totalContributions: 1203,
+  commitContributions: 412,
+  issueContributions: 150,
+  reviewContributions: 6,
   cncfRepos: new Set(ALL_PULL_REQUESTS.map(p => p.repo)).size,
   krewPlugins: KREW_PLUGINS.length,
   azureCerts: 2
@@ -4203,3 +4215,117 @@ export const SIG_CATEGORIES = [
     "count": 4
   }
 ];
+
+export interface UpstreamHighlight {
+  repo: string;
+  role: string;
+  stats: string;
+  summary: string;
+  prs: { number: number; url: string; label: string }[];
+}
+
+export interface Article {
+  title: string;
+  date: string;
+  url: string;
+  topic: string;
+}
+
+export const UPSTREAM_HIGHLIGHTS: UpstreamHighlight[] = [
+  {
+    repo: 'kubernetes-sigs/kueue',
+    role: 'Contributor',
+    stats: '72 merged PRs · 38 issues',
+    summary: 'Extended kueuectl CLI with cohort/topology flags, output shell completion, hyphenated resource support, and toleration validation. Added DisableStatefulSetWorkloadNameFallback feature gate, workload name annotation fallback, and kueueviz scheduling views.',
+    prs: [
+      { number: 17708, url: 'https://github.com/kubernetes-sigs/kueue/pull/17708', label: '#17708' },
+      { number: 17937, url: 'https://github.com/kubernetes-sigs/kueue/pull/17937', label: '#17937' },
+      { number: 20753, url: 'https://github.com/kubernetes-sigs/kueue/pull/20753', label: '#20753' },
+      { number: 13661, url: 'https://github.com/kubernetes-sigs/kueue/pull/13661', label: '#13661' }
+    ]
+  },
+  {
+    repo: 'kubernetes-sigs/lws',
+    role: 'Contributor',
+    stats: '23 merged PRs · 13 issues',
+    summary: 'Graduated the LeaderWorkerSet configuration API to v1, hardened admission webhooks against replica overflow and deadlock configs, fixed controller nil-pointer/deletion lifecycle bugs, and added Helm upgrade e2e coverage.',
+    prs: [
+      { number: 1094, url: 'https://github.com/kubernetes-sigs/lws/pull/1094', label: '#1094' },
+      { number: 913, url: 'https://github.com/kubernetes-sigs/lws/pull/913', label: '#913' },
+      { number: 1269, url: 'https://github.com/kubernetes-sigs/lws/pull/1269', label: '#1269' },
+      { number: 1303, url: 'https://github.com/kubernetes-sigs/lws/pull/1303', label: '#1303' }
+    ]
+  },
+  {
+    repo: 'kubernetes-sigs/kubespray',
+    role: 'Cilium Reviewer',
+    stats: '6 merged PRs · OWNERS',
+    summary: 'Appointed reviewer for the Cilium network plugin in Kubespray OWNERS. Prevented unnecessary etcd certificate regeneration, enforced 0600 bootstrap etcd cert permissions, and extracted the dns_config role.',
+    prs: [
+      { number: 13802, url: 'https://github.com/kubernetes-sigs/kubespray/pull/13802', label: '#13802' },
+      { number: 13716, url: 'https://github.com/kubernetes-sigs/kubespray/pull/13716', label: '#13716' },
+      { number: 13603, url: 'https://github.com/kubernetes-sigs/kubespray/pull/13603', label: '#13603' }
+    ]
+  },
+  {
+    repo: 'backstage/backstage',
+    role: 'Contributor',
+    stats: '11 merged PRs (incl. community-plugins)',
+    summary: 'Isolated DOMPurify instances in TechDocs to prevent sanitizer hook pollution, fixed missing GitHub App installation handling, fixed catalog-backend 400 validation errors, and added viewer-aware scaffolder filtering.',
+    prs: [
+      { number: 34811, url: 'https://github.com/backstage/backstage/pull/34811', label: '#34811' },
+      { number: 34833, url: 'https://github.com/backstage/backstage/pull/34833', label: '#34833' },
+      { number: 36527, url: 'https://github.com/backstage/backstage/pull/36527', label: '#36527' },
+      { number: 36096, url: 'https://github.com/backstage/backstage/pull/36096', label: '#36096' }
+    ]
+  },
+  {
+    repo: 'Kubernetes Core, Cilium, Argo CD & OpenSSF Minder',
+    role: 'Contributor',
+    stats: '5+ merged PRs across core CNCF & OpenSSF',
+    summary: 'Fixed deterministic preemption victim sorting in kubernetes/kubernetes, migrated ipcache node events to netip.Addr in cilium/cilium, normalized nested JQ numbers in mindersec/minder, added util/hash tests in argoproj/argo-cd, and fixed connection chip icons in meshery/meshery.',
+    prs: [
+      { number: 140999, url: 'https://github.com/kubernetes/kubernetes/pull/140999', label: 'k8s #140999' },
+      { number: 47683, url: 'https://github.com/cilium/cilium/pull/47683', label: 'cilium #47683' },
+      { number: 7465, url: 'https://github.com/mindersec/minder/pull/7465', label: 'minder #7465' },
+      { number: 28867, url: 'https://github.com/argoproj/argo-cd/pull/28867', label: 'argo-cd #28867' },
+      { number: 25491, url: 'https://github.com/meshery/meshery/pull/25491', label: 'meshery #25491' }
+    ]
+  }
+];
+
+export const ARTICLES: Article[] = [
+  {
+    title: 'I built kubectl-tripwire to find admission webhook problems before they break a cluster',
+    date: '2026-07-29',
+    url: 'https://dev.to/dasmat13/i-built-kubectl-tripwire-to-find-admission-webhook-problems-before-they-break-a-cluster-4bh2',
+    topic: 'Kubernetes / Webhooks'
+  },
+  {
+    title: 'Chronological K8s Debugging: Merging Logs, Events, and Node Alerts on the Fly',
+    date: '2026-07-15',
+    url: 'https://dev.to/dasmat13/chronological-k8s-debugging-merging-logs-events-and-node-alerts-on-the-fly-c62',
+    topic: 'Go / Krew'
+  },
+  {
+    title: 'Inside a Kubernetes Bug Fix: Investigating an Integer Overflow in Dynamic Resource Allocation (DRA)',
+    date: '2026-07-13',
+    url: 'https://dev.to/dasmat13/inside-a-kubernetes-bug-fix-investigating-an-integer-overflow-in-dynamic-resource-allocation-dra-2mn2',
+    topic: 'Kubernetes / DRA'
+  },
+  {
+    title: 'I Built GitWorld Engine: A GitHub Action That Turns Your Contributions into an Animated City',
+    date: '2026-07-11',
+    url: 'https://dev.to/dasmat13/i-built-gitworld-engine-a-github-action-that-turns-your-contributions-into-an-animated-city-302',
+    topic: 'GitHub Actions / SVG'
+  }
+];
+
+export const EDUCATION = {
+  degree: 'B.Tech in Computer Science and Engineering',
+  school: 'Lovely Professional University, Punjab',
+  period: '2022 – 2026'
+};
+
+export type ContributionDay = [string, number, number];
+export const CONTRIBUTION_WEEKS: ContributionDay[][] = [[["2026-01-01", 0, 0], ["2026-01-02", 0, 0], ["2026-01-03", 0, 0]], [["2026-01-04", 0, 0], ["2026-01-05", 0, 0], ["2026-01-06", 0, 0], ["2026-01-07", 0, 0], ["2026-01-08", 0, 0], ["2026-01-09", 0, 0], ["2026-01-10", 0, 0]], [["2026-01-11", 0, 0], ["2026-01-12", 0, 0], ["2026-01-13", 0, 0], ["2026-01-14", 0, 0], ["2026-01-15", 0, 0], ["2026-01-16", 0, 0], ["2026-01-17", 0, 0]], [["2026-01-18", 3, 1], ["2026-01-19", 0, 0], ["2026-01-20", 0, 0], ["2026-01-21", 0, 0], ["2026-01-22", 0, 0], ["2026-01-23", 0, 0], ["2026-01-24", 0, 0]], [["2026-01-25", 0, 0], ["2026-01-26", 0, 0], ["2026-01-27", 0, 0], ["2026-01-28", 0, 0], ["2026-01-29", 0, 0], ["2026-01-30", 0, 0], ["2026-01-31", 0, 0]], [["2026-02-01", 0, 0], ["2026-02-02", 0, 0], ["2026-02-03", 0, 0], ["2026-02-04", 0, 0], ["2026-02-05", 0, 0], ["2026-02-06", 0, 0], ["2026-02-07", 0, 0]], [["2026-02-08", 0, 0], ["2026-02-09", 0, 0], ["2026-02-10", 0, 0], ["2026-02-11", 0, 0], ["2026-02-12", 0, 0], ["2026-02-13", 0, 0], ["2026-02-14", 0, 0]], [["2026-02-15", 0, 0], ["2026-02-16", 0, 0], ["2026-02-17", 0, 0], ["2026-02-18", 0, 0], ["2026-02-19", 0, 0], ["2026-02-20", 0, 0], ["2026-02-21", 0, 0]], [["2026-02-22", 0, 0], ["2026-02-23", 0, 0], ["2026-02-24", 0, 0], ["2026-02-25", 0, 0], ["2026-02-26", 0, 0], ["2026-02-27", 0, 0], ["2026-02-28", 0, 0]], [["2026-03-01", 0, 0], ["2026-03-02", 0, 0], ["2026-03-03", 0, 0], ["2026-03-04", 0, 0], ["2026-03-05", 0, 0], ["2026-03-06", 0, 0], ["2026-03-07", 0, 0]], [["2026-03-08", 0, 0], ["2026-03-09", 0, 0], ["2026-03-10", 0, 0], ["2026-03-11", 0, 0], ["2026-03-12", 0, 0], ["2026-03-13", 0, 0], ["2026-03-14", 0, 0]], [["2026-03-15", 0, 0], ["2026-03-16", 0, 0], ["2026-03-17", 0, 0], ["2026-03-18", 0, 0], ["2026-03-19", 0, 0], ["2026-03-20", 0, 0], ["2026-03-21", 0, 0]], [["2026-03-22", 0, 0], ["2026-03-23", 0, 0], ["2026-03-24", 0, 0], ["2026-03-25", 0, 0], ["2026-03-26", 0, 0], ["2026-03-27", 3, 1], ["2026-03-28", 1, 1]], [["2026-03-29", 0, 0], ["2026-03-30", 0, 0], ["2026-03-31", 0, 0], ["2026-04-01", 5, 1], ["2026-04-02", 4, 1], ["2026-04-03", 0, 0], ["2026-04-04", 0, 0]], [["2026-04-05", 0, 0], ["2026-04-06", 0, 0], ["2026-04-07", 0, 0], ["2026-04-08", 0, 0], ["2026-04-09", 1, 1], ["2026-04-10", 0, 0], ["2026-04-11", 0, 0]], [["2026-04-12", 14, 2], ["2026-04-13", 0, 0], ["2026-04-14", 2, 1], ["2026-04-15", 2, 1], ["2026-04-16", 2, 1], ["2026-04-17", 2, 1], ["2026-04-18", 1, 1]], [["2026-04-19", 2, 1], ["2026-04-20", 0, 0], ["2026-04-21", 2, 1], ["2026-04-22", 1, 1], ["2026-04-23", 12, 2], ["2026-04-24", 1, 1], ["2026-04-25", 1, 1]], [["2026-04-26", 2, 1], ["2026-04-27", 2, 1], ["2026-04-28", 0, 0], ["2026-04-29", 0, 0], ["2026-04-30", 3, 1], ["2026-05-01", 0, 0], ["2026-05-02", 1, 1]], [["2026-05-03", 0, 0], ["2026-05-04", 2, 1], ["2026-05-05", 0, 0], ["2026-05-06", 3, 1], ["2026-05-07", 0, 0], ["2026-05-08", 0, 0], ["2026-05-09", 1, 1]], [["2026-05-10", 0, 0], ["2026-05-11", 5, 1], ["2026-05-12", 0, 0], ["2026-05-13", 0, 0], ["2026-05-14", 0, 0], ["2026-05-15", 0, 0], ["2026-05-16", 3, 1]], [["2026-05-17", 0, 0], ["2026-05-18", 0, 0], ["2026-05-19", 0, 0], ["2026-05-20", 0, 0], ["2026-05-21", 0, 0], ["2026-05-22", 0, 0], ["2026-05-23", 0, 0]], [["2026-05-24", 0, 0], ["2026-05-25", 3, 1], ["2026-05-26", 4, 1], ["2026-05-27", 0, 0], ["2026-05-28", 0, 0], ["2026-05-29", 0, 0], ["2026-05-30", 0, 0]], [["2026-05-31", 0, 0], ["2026-06-01", 0, 0], ["2026-06-02", 0, 0], ["2026-06-03", 3, 1], ["2026-06-04", 2, 1], ["2026-06-05", 1, 1], ["2026-06-06", 3, 1]], [["2026-06-07", 0, 0], ["2026-06-08", 0, 0], ["2026-06-09", 1, 1], ["2026-06-10", 12, 2], ["2026-06-11", 0, 0], ["2026-06-12", 2, 1], ["2026-06-13", 0, 0]], [["2026-06-14", 0, 0], ["2026-06-15", 0, 0], ["2026-06-16", 0, 0], ["2026-06-17", 0, 0], ["2026-06-18", 0, 0], ["2026-06-19", 0, 0], ["2026-06-20", 0, 0]], [["2026-06-21", 3, 1], ["2026-06-22", 0, 0], ["2026-06-23", 0, 0], ["2026-06-24", 0, 0], ["2026-06-25", 3, 1], ["2026-06-26", 6, 1], ["2026-06-27", 0, 0]], [["2026-06-28", 7, 1], ["2026-06-29", 0, 0], ["2026-06-30", 0, 0], ["2026-07-01", 8, 1], ["2026-07-02", 1, 1], ["2026-07-03", 0, 0], ["2026-07-04", 12, 2]], [["2026-07-05", 4, 1], ["2026-07-06", 6, 1], ["2026-07-07", 3, 1], ["2026-07-08", 12, 2], ["2026-07-09", 86, 4], ["2026-07-10", 1, 1], ["2026-07-11", 40, 4]], [["2026-07-12", 4, 1], ["2026-07-13", 50, 4], ["2026-07-14", 25, 3], ["2026-07-15", 18, 2], ["2026-07-16", 39, 4], ["2026-07-17", 21, 3], ["2026-07-18", 2, 1]], [["2026-07-19", 4, 1], ["2026-07-20", 6, 1], ["2026-07-21", 13, 2], ["2026-07-22", 15, 2], ["2026-07-23", 22, 3], ["2026-07-24", 1, 1], ["2026-07-25", 30, 4]], [["2026-07-26", 10, 2], ["2026-07-27", 3, 1], ["2026-07-28", 1, 1], ["2026-07-29", 15, 2], ["2026-07-30", 9, 1], ["2026-07-31", 2, 1], ["2026-08-01", 3, 1]], [["2026-08-02", 14, 2], ["2026-08-03", 12, 2], ["2026-08-04", 4, 1], ["2026-08-05", 1, 1], ["2026-08-06", 9, 1], ["2026-08-07", 1, 1], ["2026-08-08", 11, 2]], [["2026-08-09", 5, 1], ["2026-08-10", 19, 2], ["2026-08-11", 33, 4], ["2026-08-12", 26, 3], ["2026-08-13", 24, 3], ["2026-08-14", 14, 2], ["2026-08-15", 18, 2]], [["2026-08-16", 8, 1], ["2026-08-17", 11, 2], ["2026-08-18", 10, 2], ["2026-08-19", 21, 3], ["2026-08-20", 17, 2], ["2026-08-21", 3, 1], ["2026-08-22", 1, 1]], [["2026-08-23", 0, 0], ["2026-08-24", 4, 1], ["2026-08-25", 6, 1], ["2026-08-26", 10, 2], ["2026-08-27", 12, 2], ["2026-08-28", 0, 0], ["2026-08-29", 1, 1]], [["2026-08-30", 0, 0], ["2026-08-31", 1, 1], ["2026-09-01", 1, 1], ["2026-09-02", 1, 1], ["2026-09-03", 0, 0], ["2026-09-04", 0, 0], ["2026-09-05", 1, 1]], [["2026-09-06", 0, 0], ["2026-09-07", 1, 1], ["2026-09-08", 0, 0], ["2026-09-09", 0, 0], ["2026-09-10", 0, 0], ["2026-09-11", 7, 1], ["2026-09-12", 1, 1]], [["2026-09-13", 1, 1], ["2026-09-14", 4, 1], ["2026-09-15", 2, 1], ["2026-09-16", 0, 0], ["2026-09-17", 1, 1], ["2026-09-18", 0, 0], ["2026-09-19", 3, 1]], [["2026-09-20", 0, 0], ["2026-09-21", 1, 1], ["2026-09-22", 1, 1], ["2026-09-23", 6, 1], ["2026-09-24", 0, 0], ["2026-09-25", 1, 1], ["2026-09-26", 1, 1]], [["2026-09-27", 4, 1], ["2026-09-28", 4, 1], ["2026-09-29", 0, 0], ["2026-09-30", 7, 1], ["2026-10-01", 4, 1], ["2026-10-02", 4, 1], ["2026-10-03", 3, 1]], [["2026-10-04", 0, 0], ["2026-10-05", 2, 1], ["2026-10-06", 0, 0], ["2026-10-07", 1, 1], ["2026-10-08", 12, 2], ["2026-10-09", 6, 1], ["2026-10-10", 2, 1]], [["2026-10-11", 2, 1], ["2026-10-12", 5, 1], ["2026-10-13", 3, 1], ["2026-10-14", 1, 1], ["2026-10-15", 1, 1], ["2026-10-16", 2, 1], ["2026-10-17", 1, 1]], [["2026-10-18", 1, 1], ["2026-10-19", 5, 1], ["2026-10-20", 1, 1], ["2026-10-21", 3, 1], ["2026-10-22", 8, 1], ["2026-10-23", 0, 0], ["2026-10-24", 3, 1]], [["2026-10-25", 4, 1], ["2026-10-26", 1, 1], ["2026-10-27", 5, 1], ["2026-10-28", 10, 2], ["2026-10-29", 2, 1], ["2026-10-30", 11, 2], ["2026-10-31", 2, 1]], [["2026-11-01", 5, 1], ["2026-11-02", 0, 0], ["2026-11-03", 1, 1], ["2026-11-04", 6, 1], ["2026-11-05", 13, 2], ["2026-11-06", 4, 1], ["2026-11-07", 3, 1]], [["2026-11-08", 3, 1], ["2026-11-09", 1, 1], ["2026-11-10", 4, 1], ["2026-11-11", 1, 1], ["2026-11-12", 6, 1], ["2026-11-13", 2, 1], ["2026-11-14", 0, 0]], [["2026-11-15", 1, 1], ["2026-11-16", 1, 1], ["2026-11-17", 0, 0], ["2026-11-18", 0, 0], ["2026-11-19", 0, 0], ["2026-11-20", 1, 1], ["2026-11-21", 0, 0]], [["2026-11-22", 5, 1], ["2026-11-23", 6, 1], ["2026-11-24", 1, 1], ["2026-11-25", 0, 0], ["2026-11-26", 0, 0], ["2026-11-27", 14, 2], ["2026-11-28", 8, 1]], [["2026-11-29", 7, 1], ["2026-11-30", 1, 1], ["2026-12-01", 9, 1], ["2026-12-02", 2, 1], ["2026-12-03", 0, 0], ["2026-12-04", 0, 0], ["2026-12-05", 0, 0]], [["2026-12-06", 0, 0], ["2026-12-07", 8, 1], ["2026-12-08", 4, 1], ["2026-12-09", 10, 2], ["2026-12-10", 5, 1], ["2026-12-11", 0, 0], ["2026-12-12", 12, 2]], [["2026-12-13", 3, 1], ["2026-12-14", 10, 2]]];
