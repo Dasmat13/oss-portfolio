@@ -362,7 +362,7 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/kueue/pull/21096",
     "state": "open",
     "created_at": "2026-12-13",
-    "updated_at": "2026-12-14",
+    "updated_at": "2026-12-16",
     "sig": "SIG Scheduling",
     "tech": "Go / React",
     "impact": "Adds Topology, AdmissionCheck, and scheduling detail views to the kueueviz dashboard.",
@@ -409,7 +409,7 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/kubespray/pull/13868",
     "state": "open",
     "created_at": "2026-12-12",
-    "updated_at": "2026-12-12",
+    "updated_at": "2026-12-16",
     "sig": "Cluster Lifecycle & Infra",
     "tech": "CI / Docs",
     "labels": [
@@ -546,7 +546,7 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/lws/pull/1435",
     "state": "open",
     "created_at": "2026-12-08",
-    "updated_at": "2026-12-12",
+    "updated_at": "2026-12-16",
     "sig": "SIG Multi-Cluster (LWS)",
     "tech": "Go",
     "labels": [
