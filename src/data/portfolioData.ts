@@ -312,7 +312,7 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/meshery/meshery/pull/25640",
     "state": "open",
     "created_at": "2026-12-14",
-    "updated_at": "2026-12-16",
+    "updated_at": "2026-12-17",
     "sig": "CNCF & OpenSSF",
     "tech": "React / TypeScript",
     "labels": [
@@ -344,7 +344,7 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/kueue/pull/21097",
     "state": "open",
     "created_at": "2026-12-13",
-    "updated_at": "2026-12-13",
+    "updated_at": "2026-12-17",
     "sig": "SIG Scheduling",
     "tech": "Go",
     "impact": "Injects and validates ElasticJobSchedulingGate inside RayJob and RayService admission webhooks.",
@@ -362,7 +362,7 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/kueue/pull/21096",
     "state": "open",
     "created_at": "2026-12-13",
-    "updated_at": "2026-12-16",
+    "updated_at": "2026-12-17",
     "sig": "SIG Scheduling",
     "tech": "Go / React",
     "impact": "Adds Topology, AdmissionCheck, and scheduling detail views to the kueueviz dashboard.",
@@ -3572,15 +3572,15 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/kubespray/pull/13367",
     "state": "merged",
     "created_at": "2026-07-12",
-    "updated_at": "2026-09-28",
+    "updated_at": "2026-12-17",
     "sig": "Cluster Lifecycle & Infra",
     "tech": "Ansible / YAML",
     "impact": "Enforces 0600 permissions on bootstrap etcd certificates on the first etcd node.",
     "labels": [
+      "kind/bug",
       "size/XS",
       "lgtm",
-      "ok-to-test",
-      "approved"
+      "ok-to-test"
     ]
   },
   {
@@ -3590,14 +3590,14 @@ export const ALL_PULL_REQUESTS: PullRequest[] = [
     "url": "https://github.com/kubernetes-sigs/kubespray/pull/13366",
     "state": "merged",
     "created_at": "2026-07-12",
-    "updated_at": "2026-09-26",
+    "updated_at": "2026-12-17",
     "sig": "Cluster Lifecycle & Infra",
     "tech": "Ansible / YAML",
     "labels": [
+      "kind/bug",
       "size/S",
       "lgtm",
-      "ok-to-test",
-      "approved"
+      "ok-to-test"
     ]
   },
   {
