@@ -1123,6 +1123,11 @@ code, kbd {
   background: var(--closed-bg);
 }
 
+.pr-state.state-draft {
+  color: var(--text-muted);
+  background: rgba(110, 118, 129, 0.14);
+}
+
 .pr-repo {
   font-family: var(--font-mono);
   color: var(--text-secondary);
@@ -1916,4 +1921,223 @@ code, kbd {
   .drawer-panel {
     max-width: 100%;
   }
+
+  .all-prs-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .all-prs-repo-select {
+    width: 100%;
+  }
+}
+
+/* All PRs Page */
+
+.all-prs-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.all-prs-inline-link:hover {
+  text-decoration: underline;
+}
+
+.all-prs-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.all-prs-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.all-prs-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.all-prs-back-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.all-prs-sync-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.all-prs-stamp {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.all-prs-header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.all-prs-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.all-prs-subtitle {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  max-width: 72ch;
+}
+
+.all-prs-stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.all-prs-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  text-align: left;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.all-prs-stat-card:not(.static):hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.all-prs-stat-card.active {
+  border-color: var(--accent);
+  background: var(--bg-subtle);
+}
+
+.all-prs-stat-card.static {
+  cursor: default;
+}
+
+.all-prs-stat-val {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.all-prs-stat-val.tone-merged {
+  color: var(--merged);
+}
+
+.all-prs-stat-val.tone-open {
+  color: var(--open);
+}
+
+.all-prs-stat-val.tone-closed {
+  color: var(--closed);
+}
+
+.all-prs-stat-lbl {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.all-prs-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.all-prs-toolbar .filter-tabs {
+  margin-bottom: 0;
+}
+
+.all-prs-repo-select {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  max-width: 260px;
+}
+
+.all-prs-repo-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.all-prs-result-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.all-prs-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.all-prs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.all-prs-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.all-prs-group-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.all-prs-group-repo:hover {
+  color: var(--accent);
+}
+
+.all-prs-group-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }

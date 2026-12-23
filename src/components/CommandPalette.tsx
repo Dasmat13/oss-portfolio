@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { ExternalLink, GitPullRequest, Search, Terminal, X } from 'lucide-react';
 import { ALL_PULL_REQUESTS, FEATURED_PROJECTS, KREW_PLUGINS, PROFILE, type PullRequest } from '../data/portfolioData';
+import { ALL_ACCOUNT_PRS } from '../data/allAccountPrs';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -60,6 +61,18 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
           onClose();
         }
       });
+    });
+
+    list.push({
+      id: 'link-all-prs',
+      category: 'Link',
+      title: `All Account PRs (${ALL_ACCOUNT_PRS.length})`,
+      subtitle: 'Browse every pull request authored by @Dasmat13',
+      icon: <GitPullRequest size={14} />,
+      action: () => {
+        window.location.hash = '#all-prs';
+        onClose();
+      }
     });
 
     list.push({

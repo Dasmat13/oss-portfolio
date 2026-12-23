@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { id: 'highlights', label: 'Impact' },
   { id: 'tools', label: 'CLI Tools' },
   { id: 'prs', label: 'Contributions' },
+  { id: 'all-prs', label: 'All PRs' },
   { id: 'projects', label: 'Projects' },
   { id: 'credentials', label: 'Credentials' }
 ];

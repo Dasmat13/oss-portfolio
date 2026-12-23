@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { FC } from 'react';
-import { CircleDot, CheckCircle2, ExternalLink, GitMerge, GitPullRequest, MessageSquare, Search, X } from 'lucide-react';
+import { ArrowRight, CircleDot, CheckCircle2, ExternalLink, GitMerge, GitPullRequest, MessageSquare, Search, X } from 'lucide-react';
 import { ALL_ISSUES, ALL_PULL_REQUESTS, METRICS, type PullRequest } from '../data/portfolioData';
+import { ALL_ACCOUNT_PRS } from '../data/allAccountPrs';
 
 interface PrExplorerSectionProps {
   onSelectPr: (pr: PullRequest) => void;
@@ -384,6 +385,14 @@ export const PrExplorerSection: FC<PrExplorerSectionProps> = ({ onSelectPr }) =>
         <span className="pr-count-note">
           Showing {Math.min(visibleCount, totalFiltered)} of {totalFiltered}{' '}
           {mode === 'prs' ? 'pull requests' : 'issues'}
+          {mode === 'prs' && (
+            <>
+              {' · '}
+              <a href="#all-prs" className="all-prs-inline-link">
+                View all {ALL_ACCOUNT_PRS.length} account PRs <ArrowRight size={12} />
+              </a>
+            </>
+          )}
         </span>
 
         {totalFiltered > visibleCount && (

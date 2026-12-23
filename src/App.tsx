@@ -4,6 +4,7 @@ import { IntroSection } from './components/IntroSection';
 import { UpstreamHighlights } from './components/UpstreamHighlights';
 import { ToolsSection } from './components/ToolsSection';
 import { PrExplorerSection } from './components/PrExplorerSection';
+import { AllPrsPage } from './components/AllPrsPage';
 import { ProjectsAndCredentials } from './components/ProjectsAndCredentials';
 import { ContributionDrawer } from './components/ContributionDrawer';
 import { CommandPalette } from './components/CommandPalette';
@@ -14,6 +15,26 @@ export default function App() {
   const [selectedPr, setSelectedPr] = useState<PullRequest | null>(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('overview');
+  const [isAllPrsPage, setIsAllPrsPage] = useState(() => window.location.hash === '#all-prs');
+
+  useEffect(() => {
+    const syncRoute = () => {
+      const hash = window.location.hash;
+      const showAllPrs = hash === '#all-prs';
+      setIsAllPrsPage(showAllPrs);
+      if (showAllPrs) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (hash.startsWith('#') && hash.length > 1) {
+        const targetId = hash.slice(1);
+        setTimeout(() => {
+          document.getElementById(targetId)?.scrollIntoView();
+        }, 0);
+      }
+    };
+
+    window.addEventListener('hashchange', syncRoute);
+    return () => window.removeEventListener('hashchange', syncRoute);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -27,6 +48,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isAllPrsPage) return;
     const sections = ['overview', 'highlights', 'tools', 'prs', 'projects', 'credentials'];
     const handleScroll = () => {
       const scrollPos = window.scrollY + 140;
@@ -45,21 +67,32 @@ export default function App() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isAllPrsPage]);
 
   return (
     <div className="site-shell">
       <HeaderNav
         onOpenPalette={() => setIsPaletteOpen(true)}
-        activeSection={activeSection}
+        activeSection={isAllPrsPage ? 'all-prs' : activeSection}
       />
 
       <main className="main-container">
-        <IntroSection />
-        <UpstreamHighlights />
-        <ToolsSection />
-        <PrExplorerSection onSelectPr={pr => setSelectedPr(pr)} />
-        <ProjectsAndCredentials />
+        {isAllPrsPage ? (
+          <AllPrsPage
+            onBack={() => {
+              window.location.hash = '#overview';
+            }}
+            onSelectPr={pr => setSelectedPr(pr)}
+          />
+        ) : (
+          <>
+            <IntroSection />
+            <UpstreamHighlights />
+            <ToolsSection />
+            <PrExplorerSection onSelectPr={pr => setSelectedPr(pr)} />
+            <ProjectsAndCredentials />
+          </>
+        )}
       </main>
 
       <Footer />
