@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { FileText, Search } from 'lucide-react';
+import { FileText, Moon, Search, Sun } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import { GithubIcon, LinkedinIcon } from './Icons';
 
@@ -19,6 +20,24 @@ const NAV_ITEMS = [
 ];
 
 export const HeaderNav: FC<HeaderNavProps> = ({ onOpenPalette, activeSection }) => {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = document.documentElement.dataset.theme;
+    return saved === 'light' ? 'light' : 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('oss-portfolio-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0d1117');
+    }
+  }, [theme]);
+
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -44,11 +63,21 @@ export const HeaderNav: FC<HeaderNavProps> = ({ onOpenPalette, activeSection }) 
             type="button"
             onClick={onOpenPalette}
             className="search-trigger"
-            title="Search PRs and tools (Ctrl+K or Cmd+K)"
+            title="Search PRs, issues, and tools (Ctrl+K or Cmd+K)"
           >
             <Search size={13} />
-            <span className="search-trigger-label">Search PRs…</span>
+            <span className="search-trigger-label">Search…</span>
             <kbd className="kbd-hint">⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))}
+            className="icon-link"
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
 
           <a

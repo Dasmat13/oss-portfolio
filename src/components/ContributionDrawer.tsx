@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { Check, Copy, ExternalLink, FileCode2, GitMerge, GitPullRequest, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  FileCode2,
+  GitMerge,
+  GitPullRequest,
+  Link2,
+  Tag,
+  X
+} from 'lucide-react';
 import type { PullRequest } from '../data/portfolioData';
 
 interface ContributionDrawerProps {
@@ -23,6 +33,7 @@ interface LivePrDetails {
   mergedAt: string | null;
   bodyExcerpt: string;
   files: ChangedFile[];
+  source: 'synced' | 'github';
 }
 
 const prDetailsCache = new Map<string, LivePrDetails>();
@@ -49,8 +60,8 @@ function cleanPrBody(raw: string | null | undefined): string {
 }
 
 export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose }) => {
-  const [copied, setCopied] = useState(false);
-  const [liveDetails, setLiveDetails] = useState<LivePrDetails | null>(null);
+  const [copiedType, setCopiedType] = useState<'github' | 'share' | null>(null);
+  const [details, setDetails] = useState<LivePrDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -64,16 +75,48 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
 
   useEffect(() => {
     if (!pr) {
-      setLiveDetails(null);
+      setDetails(null);
       setLoading(false);
       setFetchError(null);
       return;
     }
 
     const cacheKey = `${pr.repo}#${pr.number}`;
+    const hasSyncedStats = pr.additions !== undefined && pr.deletions !== undefined;
+
+    if (hasSyncedStats) {
+      let cancelled = false;
+      setLoading(false);
+      setFetchError(null);
+      setDetails({
+        additions: pr.additions ?? 0,
+        deletions: pr.deletions ?? 0,
+        changedFiles: pr.changedFiles ?? 0,
+        commits: pr.commits ?? 0,
+        mergedAt: pr.mergedAt ?? null,
+        bodyExcerpt: pr.bodyExcerpt ?? '',
+        files: [],
+        source: 'synced'
+      });
+
+      import('../data/prFiles')
+        .then(mod => {
+          if (cancelled) return;
+          const syncedFiles = mod.PR_FILES[cacheKey] || [];
+          setDetails(prev => (prev ? { ...prev, files: syncedFiles } : prev));
+        })
+        .catch(() => {
+          // ignore lazy load errors
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const cached = prDetailsCache.get(cacheKey);
     if (cached) {
-      setLiveDetails(cached);
+      setDetails(cached);
       setLoading(false);
       setFetchError(null);
       return;
@@ -81,7 +124,7 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
 
     const controller = new AbortController();
     setLoading(true);
-    setLiveDetails(null);
+    setDetails(null);
     setFetchError(null);
 
     const headers = { Accept: 'application/vnd.github+json' };
@@ -101,7 +144,7 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
         }
         const prData = await prRes.json();
         const filesData = filesRes.ok ? await filesRes.json() : [];
-        const details: LivePrDetails = {
+        const loaded: LivePrDetails = {
           additions: prData.additions ?? 0,
           deletions: prData.deletions ?? 0,
           changedFiles: prData.changed_files ?? 0,
@@ -115,10 +158,11 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
                 additions: f.additions,
                 deletions: f.deletions
               }))
-            : []
+            : [],
+          source: 'github'
         };
-        prDetailsCache.set(cacheKey, details);
-        setLiveDetails(details);
+        prDetailsCache.set(cacheKey, loaded);
+        setDetails(loaded);
         setLoading(false);
       })
       .catch(err => {
@@ -136,11 +180,20 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
 
   if (!pr) return null;
 
-  const handleCopyLink = () => {
+  const handleCopyGithub = () => {
     navigator.clipboard.writeText(pr.url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCopiedType('github');
+    setTimeout(() => setCopiedType(null), 1800);
   };
+
+  const handleCopyShareLink = () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#pr=${encodeURIComponent(pr.repo)}#${pr.number}`;
+    navigator.clipboard.writeText(shareUrl);
+    setCopiedType('share');
+    setTimeout(() => setCopiedType(null), 1800);
+  };
+
+  const summaryText = pr.impact || pr.bodyExcerpt || details?.bodyExcerpt || '';
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
@@ -153,6 +206,11 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
             </span>
             <span className="drawer-repo">{pr.repo}</span>
             <span className="drawer-num">#{pr.number}</span>
+            {pr.release && (
+              <span className="release-badge">
+                <Tag size={10} /> {pr.release}
+              </span>
+            )}
           </div>
           <button type="button" onClick={onClose} className="drawer-close" title="Close (Esc)" aria-label="Close">
             <X size={16} />
@@ -176,28 +234,59 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
               <dd>{pr.created_at}</dd>
             </div>
             <div className="drawer-meta-row">
-              <dt>{liveDetails?.mergedAt ? 'Merged' : 'Updated'}</dt>
-              <dd>{liveDetails?.mergedAt || pr.updated_at}</dd>
+              <dt>{details?.mergedAt || pr.mergedAt ? 'Merged' : 'Updated'}</dt>
+              <dd>{details?.mergedAt || pr.mergedAt || pr.updated_at}</dd>
             </div>
+            {pr.milestone && (
+              <div className="drawer-meta-row">
+                <dt>Milestone</dt>
+                <dd>{pr.milestone}</dd>
+              </div>
+            )}
           </dl>
 
-          {(pr.impact || liveDetails?.bodyExcerpt) && (
+          {summaryText && (
             <div className="drawer-block">
               <h3 className="drawer-block-title">Summary</h3>
-              <p className="drawer-summary">{pr.impact || liveDetails?.bodyExcerpt}</p>
+              <p className="drawer-summary">{summaryText}</p>
+            </div>
+          )}
+
+          {pr.linkedIssues && pr.linkedIssues.length > 0 && (
+            <div className="drawer-block">
+              <h3 className="drawer-block-title">Linked Issues</h3>
+              <ul className="drawer-links-list">
+                {pr.linkedIssues.map(issue => (
+                  <li key={`${issue.repo}#${issue.number}`}>
+                    <a
+                      href={issue.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="drawer-linked-issue"
+                    >
+                      <span className="linked-ref">#{issue.number}</span>
+                      <span className="linked-title">{issue.title || `${issue.repo}#${issue.number}`}</span>
+                      <ExternalLink size={11} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
           <div className="drawer-block">
             <div className="drawer-diff-header">
-              <h3 className="drawer-block-title">Diff &amp; Changed Files</h3>
-              {liveDetails && (
+              <h3 className="drawer-block-title">
+                Diff &amp; Changed Files
+                {details?.source === 'synced' && <span className="synced-pill">cached</span>}
+              </h3>
+              {details && (
                 <div className="drawer-diff-counts">
-                  <span className="diff-add">+{liveDetails.additions}</span>
-                  <span className="diff-del">-{liveDetails.deletions}</span>
+                  <span className="diff-add">+{details.additions}</span>
+                  <span className="diff-del">-{details.deletions}</span>
                   <span className="diff-files">
-                    {liveDetails.changedFiles} {liveDetails.changedFiles === 1 ? 'file' : 'files'} · {liveDetails.commits}{' '}
-                    {liveDetails.commits === 1 ? 'commit' : 'commits'}
+                    {details.changedFiles} {details.changedFiles === 1 ? 'file' : 'files'} · {details.commits}{' '}
+                    {details.commits === 1 ? 'commit' : 'commits'}
                   </span>
                 </div>
               )}
@@ -206,9 +295,9 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
             {loading && <p className="drawer-muted">Loading diff metadata from GitHub...</p>}
             {fetchError && <p className="drawer-muted">{fetchError}</p>}
 
-            {liveDetails && liveDetails.files.length > 0 && (
+            {details && details.files.length > 0 && (
               <ul className="drawer-files-list">
-                {liveDetails.files.map(file => (
+                {details.files.map(file => (
                   <li key={file.filename} className="drawer-file-row">
                     <span className="drawer-file-name" title={file.filename}>
                       <FileCode2 size={12} className="file-icon" />
@@ -250,9 +339,13 @@ export const ContributionDrawer: FC<ContributionDrawerProps> = ({ pr, onClose })
         </div>
 
         <div className="drawer-footer">
-          <button type="button" onClick={handleCopyLink} className="drawer-btn secondary">
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? 'Copied' : 'Copy PR URL'}</span>
+          <button type="button" onClick={handleCopyShareLink} className="drawer-btn secondary" title="Copy direct link to this PR drawer">
+            {copiedType === 'share' ? <Check size={13} /> : <Link2 size={13} />}
+            <span>{copiedType === 'share' ? 'Copied link' : 'Share link'}</span>
+          </button>
+          <button type="button" onClick={handleCopyGithub} className="drawer-btn secondary">
+            {copiedType === 'github' ? <Check size={13} /> : <Copy size={13} />}
+            <span>{copiedType === 'github' ? 'Copied URL' : 'Copy PR URL'}</span>
           </button>
           <a href={pr.url} target="_blank" rel="noreferrer" className="drawer-btn primary">
             <span>View on GitHub</span>

@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { ExternalLink, GitPullRequest, Search, Terminal, X } from 'lucide-react';
-import { ALL_PULL_REQUESTS, FEATURED_PROJECTS, KREW_PLUGINS, PROFILE, type PullRequest } from '../data/portfolioData';
+import { CircleDot, ExternalLink, GitPullRequest, MessageSquare, Search, Terminal, X } from 'lucide-react';
+import {
+  ALL_ISSUES,
+  ALL_PULL_REQUESTS,
+  ALL_REVIEWS,
+  FEATURED_PROJECTS,
+  KREW_PLUGINS,
+  PROFILE,
+  type PullRequest
+} from '../data/portfolioData';
 import { ALL_ACCOUNT_PRS } from '../data/allAccountPrs';
 
 interface CommandPaletteProps {
@@ -12,7 +20,7 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string;
-  category: 'PR' | 'Tool' | 'Project' | 'Link';
+  category: 'PR' | 'Account' | 'Issue' | 'Review' | 'Tool' | 'Project' | 'Link';
   title: string;
   subtitle: string;
   icon: ReactNode;
@@ -67,7 +75,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
       id: 'link-all-prs',
       category: 'Link',
       title: `All Account PRs (${ALL_ACCOUNT_PRS.length})`,
-      subtitle: 'Browse every pull request authored by @Dasmat13',
+      subtitle: 'Browse and export every pull request authored by @Dasmat13',
       icon: <GitPullRequest size={14} />,
       action: () => {
         window.location.hash = '#all-prs';
@@ -111,15 +119,72 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
       }
     });
 
+    const upstreamKeys = new Set<string>();
     ALL_PULL_REQUESTS.forEach(pr => {
+      upstreamKeys.add(`${pr.repo}#${pr.number}`);
       list.push({
         id: `pr-${pr.repo}-${pr.number}`,
         category: 'PR',
         title: `#${pr.number} ${pr.title}`,
-        subtitle: `${pr.repo} · ${pr.state} · ${pr.sig}`,
+        subtitle: `${pr.repo} · ${pr.state}${pr.release ? ` · ${pr.release}` : ''} · ${pr.sig}`,
         icon: <GitPullRequest size={14} />,
         action: () => {
           onSelectPr(pr);
+          onClose();
+        }
+      });
+    });
+
+    ALL_ACCOUNT_PRS.forEach(pr => {
+      if (upstreamKeys.has(`${pr.repo}#${pr.number}`)) return;
+      list.push({
+        id: `acct-${pr.repo}-${pr.number}`,
+        category: 'Account',
+        title: `#${pr.number} ${pr.title}`,
+        subtitle: `${pr.repo} · ${pr.state} · ${pr.created_at}`,
+        icon: <GitPullRequest size={14} />,
+        action: () => {
+          onSelectPr({
+            number: pr.number,
+            repo: pr.repo,
+            title: pr.title,
+            url: pr.url,
+            state: pr.state,
+            draft: pr.draft,
+            created_at: pr.created_at,
+            updated_at: pr.closed_at || pr.created_at,
+            sig: pr.repo.startsWith('Dasmat13/') ? 'Personal Repo' : 'GitHub',
+            tech: 'GitHub',
+            labels: pr.labels
+          });
+          onClose();
+        }
+      });
+    });
+
+    ALL_ISSUES.forEach(issue => {
+      list.push({
+        id: `issue-${issue.repo}-${issue.number}`,
+        category: 'Issue',
+        title: `#${issue.number} ${issue.title}`,
+        subtitle: `${issue.repo} · ${issue.state} · ${issue.sig}`,
+        icon: <CircleDot size={14} />,
+        action: () => {
+          window.open(issue.url, '_blank');
+          onClose();
+        }
+      });
+    });
+
+    ALL_REVIEWS.forEach(rev => {
+      list.push({
+        id: `rev-${rev.repo}-${rev.number}`,
+        category: 'Review',
+        title: `#${rev.number} ${rev.title}`,
+        subtitle: `${rev.repo} · ${rev.reviewState.toLowerCase()} · ${rev.reviewed_at}`,
+        icon: <MessageSquare size={14} />,
+        action: () => {
+          window.open(rev.url, '_blank');
           onClose();
         }
       });
@@ -135,9 +200,10 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
       .filter(
         item =>
           item.title.toLowerCase().includes(q) ||
-          item.subtitle.toLowerCase().includes(q)
+          item.subtitle.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q)
       )
-      .slice(0, 14);
+      .slice(0, 16);
   }, [allItems, query]);
 
   useEffect(() => {
@@ -178,7 +244,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search PRs, repositories, or tools..."
+            placeholder="Search all PRs, issues, reviews, repos, or tools..."
             value={query}
             onChange={e => setQuery(e.target.value)}
             className="palette-input"

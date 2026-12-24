@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
-"""Sync upstream PRs, issues, org memberships, and contribution calendar for Dasmat13."""
+"""Sync upstream PRs, all-account PRs, issues, reviews, diff stats, calendars, tool stats, and dev.to articles."""
 
 from __future__ import annotations
 
 import datetime as dt
+import gzip
+import http.client
 import json
 import os
+import re
+import statistics
 import subprocess
+import time
 import urllib.parse
 import urllib.request
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 USERNAME = "Dasmat13"
 ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "src" / "data" / "portfolioData.ts"
+ALL_PRS_PATH = ROOT / "src" / "data" / "allAccountPrs.ts"
+PR_FILES_PATH = ROOT / "src" / "data" / "prFiles.ts"
 
 SKIP_PR_REPOS = {
     "Dasmat13/oss-portfolio",
     "Dasmat13/kubecorrelate",
+    "Dasmat13/kubectl-tripwire",
+    "Dasmat13/whystuck",
+    "Dasmat13/wiretrim",
     "Dasmat13/Python",
     "Dasmat13/DoubtDesk",
     "Dasmat13/backstage",
@@ -38,6 +48,21 @@ SKIP_ISSUE_REPOS = {
     "GitHub-Campus-IITM/support",
     "Py-Contributors/support",
 }
+
+SKIP_REVIEW_REPOS = {
+    "LondheShubham153/kubestarter",
+    "firstcontributions/first-contributions",
+}
+
+RELEASE_SCAN_REPOS = [
+    "kubernetes-sigs/kueue",
+    "kubernetes-sigs/lws",
+    "kubernetes-sigs/kubespray",
+    "backstage/backstage",
+    "cilium/cilium",
+    "argoproj/argo-cd",
+    "mindersec/minder",
+]
 
 CURATED_IMPACTS: dict[tuple[str, int], str] = {
     ("kubernetes-sigs/kueue", 21098): "Skips local ResourceSlice checks when validating MultiKueue counters and capacity.",
@@ -92,6 +117,131 @@ CURATED_IMPACTS: dict[tuple[str, int], str] = {
     ("kubernetes-sigs/cluster-api-provider-vsphere", 4109): "Streams CPI and CSI logs to CI artifacts for e2e failure triage.",
 }
 
+FALLBACK_ARTICLES = [
+    {
+        "title": "I built kubectl-tripwire to find admission webhook problems before they break a cluster",
+        "date": "2026-07-29",
+        "url": "https://dev.to/dasmat13/i-built-kubectl-tripwire-to-find-admission-webhook-problems-before-they-break-a-cluster-4bh2",
+        "topic": "Kubernetes / Webhooks",
+        "readingTime": 2,
+        "reactions": 0,
+    },
+    {
+        "title": "Chronological K8s Debugging: Merging Logs, Events, and Node Alerts on the Fly",
+        "date": "2026-07-15",
+        "url": "https://dev.to/dasmat13/chronological-k8s-debugging-merging-logs-events-and-node-alerts-on-the-fly-c62",
+        "topic": "Go / Krew",
+        "readingTime": 3,
+        "reactions": 0,
+    },
+    {
+        "title": "Inside a Kubernetes Bug Fix: Investigating an Integer Overflow in Dynamic Resource Allocation (DRA)",
+        "date": "2026-07-13",
+        "url": "https://dev.to/dasmat13/inside-a-kubernetes-bug-fix-investigating-an-integer-overflow-in-dynamic-resource-allocation-dra-2mn2",
+        "topic": "Kubernetes / DRA",
+        "readingTime": 2,
+        "reactions": 0,
+    },
+    {
+        "title": "I Built GitWorld Engine: A GitHub Action That Turns Your Contributions into an Animated City",
+        "date": "2026-07-11",
+        "url": "https://dev.to/dasmat13/i-built-gitworld-engine-a-github-action-that-turns-your-contributions-into-an-animated-city-302",
+        "topic": "GitHub Actions / SVG",
+        "readingTime": 2,
+        "reactions": 1,
+    },
+]
+
+CLI_TOOL_DEFS = [
+    {
+        "name": "kubecorrelate",
+        "repo": "Dasmat13/kubecorrelate",
+        "installCmd": "kubectl krew install correlate",
+        "altInstallCmd": "go install github.com/Dasmat13/kubecorrelate/cmd/kubecorrelate@latest",
+        "description": "CLI stream that correlates container logs, Kubernetes events, rollout updates, and node pressure signals in a single view.",
+        "tech": ["Go", "client-go", "Krew"],
+        "url": "https://github.com/Dasmat13/kubecorrelate",
+        "referenceUrl": "https://github.com/kubernetes-sigs/krew-index/pull/6078",
+        "referenceLabel": "krew-index #6078",
+        "version": "v0.1.6",
+        "demoCmd": "kubectl correlate -n payments deploy/checkout",
+        "demoOutput": [
+            "14:21:03.112 [EVENT]  Scaled up replica set checkout-7d8c9b4f (2 -> 3)",
+            "14:21:04.408 [NODE]   worker-3 MemoryPressure=True (allocatable 180Mi)",
+            "14:21:05.002 [LOG]    checkout-7d8c9b4f-xk2m9 listening on :8080",
+            "14:21:06.881 [EVENT]  Back-off restarting failed container checkout (OOMKilled)",
+            "14:21:06.910 [HINT]   Correlated 1 OOMKill with node MemoryPressure on worker-3",
+        ],
+    },
+    {
+        "name": "kubectl-tripwire",
+        "repo": "Dasmat13/kubectl-tripwire",
+        "installCmd": "kubectl krew install tripwire",
+        "altInstallCmd": "go install github.com/Dasmat13/kubectl-tripwire@latest",
+        "description": "Admission webhook analyzer that probes webhook endpoints and flags timeout risks or fail-closed rules on control-plane namespaces.",
+        "tech": ["Go", "AdmissionReview", "Krew"],
+        "url": "https://github.com/Dasmat13/kubectl-tripwire",
+        "referenceUrl": "https://github.com/kubernetes-sigs/krew-index/pull/6107",
+        "referenceLabel": "krew-index #6107",
+        "version": "v0.1.0",
+        "demoCmd": "kubectl tripwire admission",
+        "demoOutput": [
+            "Webhook: istio-sidecar-injector  [Mutating · failurePolicy: Fail]",
+            "  Service:   istio-system/istiod:443  (Endpoints: 1 of 3 ready)",
+            "  Pods:      3 on 1 unique node (worker-2a), 1 zone (us-east-1a)",
+            "  [HIGH]     Fail-closed webhook with degraded endpoints (31 ns)",
+            "  [MEDIUM]   All backend pods scheduled on a single node",
+            "Summary: 8 webhooks analyzed · 0 critical · 1 high · 1 medium",
+        ],
+    },
+    {
+        "name": "whystuck",
+        "repo": "Dasmat13/whystuck",
+        "installCmd": "go install github.com/Dasmat13/whystuck/cmd/whystuck@latest",
+        "altInstallCmd": "curl -fsSL https://raw.githubusercontent.com/Dasmat13/whystuck/main/install.sh | sh",
+        "description": "Zero-dependency Go CLI and kubectl plugin that traces Pending workloads across native scheduling, Kueue, Karpenter, PVCs, and crash loops.",
+        "tech": ["Go 1.24", "kubectl plugin", "Kueue", "Karpenter"],
+        "url": "https://github.com/Dasmat13/whystuck",
+        "version": "v0.1.0",
+        "demoCmd": "whystuck job/train-llama-8b -n ml-training",
+        "demoOutput": [
+            "Job/train-llama-8b -> Workload/job-train-llama-8b -> LocalQueue/team-gpu",
+            "  ClusterQueue/gpu-pool: nvidia.com/gpu usage 8/8 (nominalQuota exhausted)",
+            "  Blocker: QuotaReserved=False (insufficient flavor quota on h100-on-demand)",
+            "  Next:    kubectl describe clusterqueue gpu-pool",
+        ],
+    },
+    {
+        "name": "wiretrim",
+        "repo": "Dasmat13/wiretrim",
+        "installCmd": "go install github.com/Dasmat13/wiretrim/cmd/wiretrim@latest",
+        "altInstallCmd": "curl -fsSL https://raw.githubusercontent.com/Dasmat13/wiretrim/main/install.sh | sh",
+        "description": "Prefix-cache-safe local HTTP proxy that compacts noisy tool logs, redacts leaked keys and .env secrets pre-egress, and exposes a /_ui/ diff viewer.",
+        "tech": ["Go 1.24", "HTTP Proxy", "Secret Redaction"],
+        "url": "https://github.com/Dasmat13/wiretrim",
+        "version": "v0.1.0",
+        "demoCmd": "wiretrim bench --sessions --limit 30",
+        "demoOutput": [
+            "Total context tokens:  2178171 -> 1736455  (saved 441716 · 20.3%)",
+            "Tool output tokens:    1562895 -> 1126532  (-27.9%)",
+            "Reducers:              aggressive_cap -416k · ansi_strip -13.8k · dedup -3.8k",
+            "Secrets redacted:      6  (ENV_SECRET x6 pre-egress)",
+        ],
+    },
+]
+
+OWNERS_REFS = [
+    {
+        "repo": "kubernetes-sigs/kubespray",
+        "path": "roles/network_plugin/cilium/OWNERS",
+        "role": "reviewer",
+        "url": "https://github.com/kubernetes-sigs/kubespray/blob/master/roles/network_plugin/cilium/OWNERS",
+        "prUrl": "https://github.com/kubernetes-sigs/kubespray/pull/13802",
+        "prLabel": "#13802",
+        "scope": "Cilium CNI roles, BGP config, and network plugin lifecycle",
+    },
+]
+
 
 def resolve_token() -> str:
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -115,28 +265,66 @@ def resolve_token() -> str:
 def gh_request(url: str, token: str, payload: dict | None = None) -> dict | list:
     headers = {
         "Accept": "application/vnd.github+json",
+        "Accept-Encoding": "gzip",
         "User-Agent": "oss-portfolio-sync",
         "X-GitHub-Api-Version": "2022-11-28",
+        "Connection": "close",
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
     data = json.dumps(payload).encode() if payload is not None else None
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode())
+    last_err: Exception | None = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                raw = resp.read()
+                if resp.headers.get("Content-Encoding") == "gzip":
+                    raw = gzip.decompress(raw)
+                return json.loads(raw.decode())
+        except (http.client.IncompleteRead, TimeoutError, urllib.error.URLError, gzip.BadGzipFile) as exc:
+            last_err = exc
+            if attempt < 3:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+    raise last_err or RuntimeError(f"Failed request: {url}")
 
 
 def search_all(query: str, token: str) -> list[dict]:
     items: list[dict] = []
-    for page in range(1, 11):
+    per_page = 50
+    for page in range(1, 21):
         encoded = urllib.parse.quote(query, safe=":+")
-        url = f"https://api.github.com/search/issues?q={encoded}&sort=created&order=desc&per_page=100&page={page}"
+        url = f"https://api.github.com/search/issues?q={encoded}&sort=created&order=desc&per_page={per_page}&page={page}"
         res = gh_request(url, token)
         batch = res.get("items", [])
         items.extend(batch)
-        if len(batch) < 100:
+        if len(batch) < per_page:
             break
     return items
+
+
+def clean_excerpt(raw: str | None) -> str:
+    if not raw:
+        return ""
+    no_comments = re.sub(r"<!--[\s\S]*?-->", "", raw)
+    lines = []
+    for line in no_comments.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(r"^(#+|- \[[ xX]\]|```|Signed-off-by:|Co-authored-by:|\||!\[)", s):
+            continue
+        if s.lower() in ("none", "n/a", "does not apply"):
+            continue
+        if re.match(r"^(what type of pr|which issue|does this pr|release note|test plan|checklist|summary|description|motivation|changes|testing|fixes\s+#\d+):?$", s.lower()):
+            continue
+        lines.append(s)
+    text = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    if len(text) > 280:
+        return text[:277].rstrip() + "..."
+    return text
 
 
 def classify_sig(repo: str, title: str, labels: list[str]) -> str:
@@ -229,47 +417,428 @@ def infer_tech(repo: str, title: str) -> str:
     return "Go"
 
 
-def fetch_calendar(token: str, year: int) -> dict:
-    query = f"""
-    query {{
+def parse_version_label(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    s = raw.strip()
+    if re.match(r"^v?\d+\.\d+(\.\d+)?([-+.\w]*)?$", s, re.I):
+        return s if s.startswith("v") else f"v{s}"
+    return None
+
+
+def fetch_pr_details_batch(
+    prs: list[dict], raw_body_map: dict[tuple[str, int], str], token: str
+) -> tuple[dict[tuple[str, int], dict], dict[str, list[dict]]]:
+    details: dict[tuple[str, int], dict] = {}
+    files_map: dict[str, list[dict]] = {}
+    if not token or not prs:
+        return details, files_map
+
+    batch_size = 15
+    for start in range(0, len(prs), batch_size):
+        chunk = prs[start : start + batch_size]
+        parts = []
+        for idx, p in enumerate(chunk):
+            owner, name = p["repo"].split("/", 1)
+            num = p["number"]
+            parts.append(
+                f'p{idx}: repository(owner: "{owner}", name: "{name}") {{ '
+                f"pullRequest(number: {num}) {{ "
+                "additions deletions changedFiles "
+                "commits { totalCount } "
+                "createdAt mergedAt "
+                "milestone { title } "
+                "files(first: 10) { nodes { path additions deletions changeType } } "
+                "closingIssuesReferences(first: 5) { nodes { number url title repository { nameWithOwner } } } "
+                "} }"
+            )
+        query = "query { " + " ".join(parts) + " }"
+        try:
+            res = gh_request("https://api.github.com/graphql", token, {"query": query})
+        except Exception as exc:
+            print(f"WARN: GraphQL batch {start}..{start + len(chunk)} failed: {exc}", flush=True)
+            continue
+
+        data = res.get("data") or {}
+        for idx, p in enumerate(chunk):
+            node = (data.get(f"p{idx}") or {}).get("pullRequest")
+            if not node:
+                continue
+            key = (p["repo"], p["number"])
+            files = []
+            for f in (node.get("files") or {}).get("nodes") or []:
+                files.append(
+                    {
+                        "filename": f["path"],
+                        "status": (f.get("changeType") or "MODIFIED").lower(),
+                        "additions": f.get("additions", 0),
+                        "deletions": f.get("deletions", 0),
+                    }
+                )
+            if files:
+                files_map[f"{p['repo']}#{p['number']}"] = files
+
+            linked_issues = []
+            seen_issues = set()
+            for ci in (node.get("closingIssuesReferences") or {}).get("nodes") or []:
+                irepo = ci["repository"]["nameWithOwner"]
+                inum = ci["number"]
+                seen_issues.add((irepo, inum))
+                linked_issues.append(
+                    {
+                        "number": inum,
+                        "repo": irepo,
+                        "url": ci["url"],
+                        "title": ci.get("title", ""),
+                    }
+                )
+
+            body_text = raw_body_map.get(key, "")
+            for m in re.finditer(r"(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s+#(\d+)", body_text, re.I):
+                inum = int(m.group(1))
+                if (p["repo"], inum) in seen_issues:
+                    continue
+                seen_issues.add((p["repo"], inum))
+                linked_issues.append(
+                    {
+                        "number": inum,
+                        "repo": p["repo"],
+                        "url": f"https://github.com/{p['repo']}/issues/{inum}",
+                        "title": "",
+                    }
+                )
+
+            details[key] = {
+                "additions": node.get("additions", 0),
+                "deletions": node.get("deletions", 0),
+                "changedFiles": node.get("changedFiles", 0),
+                "commits": (node.get("commits") or {}).get("totalCount", 0),
+                "createdAtTs": node.get("createdAt"),
+                "mergedAtTs": node.get("mergedAt"),
+                "milestone": (node.get("milestone") or {}).get("title"),
+                "bodyExcerpt": clean_excerpt(body_text),
+                "linkedIssues": linked_issues[:5],
+            }
+        print(f"  PR details {min(start + batch_size, len(prs))}/{len(prs)}", flush=True)
+
+    return details, files_map
+
+
+def fetch_release_map(token: str) -> dict[tuple[str, int], str]:
+    rel_map: dict[tuple[str, int], str] = {}
+    if not token:
+        return rel_map
+
+    for repo in RELEASE_SCAN_REPOS:
+        owner, name = repo.split("/", 1)
+        query = (
+            f'query {{ repository(owner: "{owner}", name: "{name}") {{ '
+            "releases(first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { "
+            "nodes { tagName description } } } }"
+        )
+        try:
+            res = gh_request("https://api.github.com/graphql", token, {"query": query})
+        except Exception as exc:
+            print(f"WARN: release scan failed for {repo}: {exc}", flush=True)
+            continue
+
+        nodes = (((res.get("data") or {}).get("repository") or {}).get("releases") or {}).get("nodes") or []
+        hits = 0
+        for n in reversed(nodes):  # oldest first so earliest containing release wins
+            tag = n.get("tagName") or ""
+            desc = n.get("description") or ""
+            if not tag or not desc:
+                continue
+            for m in re.finditer(r"(?:#|pull/)(\d+)", desc):
+                num = int(m.group(1))
+                if (repo, num) not in rel_map:
+                    rel_map[(repo, num)] = tag
+                    hits += 1
+        print(f"  Releases {repo}: {len(nodes)} tags, {hits} PR refs", flush=True)
+    return rel_map
+
+
+def fetch_reviews(token: str) -> list[dict]:
+    if not token:
+        return []
+    try:
+        raw = search_all(f"type:pr reviewed-by:{USERNAME} -author:{USERNAME}", token)
+    except Exception as exc:
+        print(f"WARN: review search failed: {exc}")
+        return []
+
+    reviews = []
+    for it in raw:
+        repo = it["repository_url"].replace("https://api.github.com/repos/", "")
+        if repo.startswith(f"{USERNAME}/") or repo in SKIP_REVIEW_REPOS:
+            continue
+        num = it["number"]
+        pr_state = "merged" if it.get("pull_request", {}).get("merged_at") else it["state"]
+        review_state = "COMMENTED"
+        review_count = 1
+        reviewed_at = it["updated_at"][:10]
+        try:
+            revs = gh_request(f"https://api.github.com/repos/{repo}/pulls/{num}/reviews", token)
+            mine = [r for r in revs if (r.get("user") or {}).get("login", "").lower() == USERNAME.lower()]
+            if mine:
+                review_count = len(mine)
+                states = [r.get("state", "COMMENTED") for r in mine]
+                if "APPROVED" in states:
+                    review_state = "APPROVED"
+                elif "CHANGES_REQUESTED" in states:
+                    review_state = "CHANGES_REQUESTED"
+                else:
+                    review_state = states[-1]
+                dates = [r["submitted_at"][:10] for r in mine if r.get("submitted_at")]
+                if dates:
+                    reviewed_at = max(dates)
+        except Exception:
+            pass
+
+        all_labels = [l["name"] for l in it.get("labels", [])]
+        reviews.append(
+            {
+                "number": num,
+                "repo": repo,
+                "title": it["title"],
+                "url": it["html_url"],
+                "prState": pr_state,
+                "reviewState": review_state,
+                "reviewCount": review_count,
+                "reviewed_at": reviewed_at,
+                "sig": classify_sig(repo, it["title"], all_labels),
+            }
+        )
+
+    reviews.sort(key=lambda r: (r["reviewed_at"], r["number"]), reverse=True)
+    return reviews
+
+
+def fetch_calendars(token: str) -> tuple[dict, dict[str, dict], list[int]]:
+    level_map = {
+        "NONE": 0,
+        "FIRST_QUARTILE": 1,
+        "SECOND_QUARTILE": 2,
+        "THIRD_QUARTILE": 3,
+        "FOURTH_QUARTILE": 4,
+    }
+
+    def convert(col: dict, label: str) -> dict:
+        weeks = [
+            [[d["date"], d["contributionCount"], level_map.get(d["contributionLevel"], 0)] for d in w["contributionDays"]]
+            for w in col["contributionCalendar"]["weeks"]
+        ]
+        return {
+            "label": label,
+            "total": col["contributionCalendar"]["totalContributions"],
+            "commits": col["totalCommitContributions"],
+            "prs": col["totalPullRequestContributions"],
+            "issues": col["totalIssueContributions"],
+            "reviews": col["totalPullRequestReviewContributions"],
+            "weeks": weeks,
+        }
+
+    meta_q = f"""query {{
       user(login: "{USERNAME}") {{
-        contributionsCollection(from: "{year}-01-01T00:00:00Z", to: "{year}-12-31T23:59:59Z") {{
+        contributionsCollection {{
+          contributionYears
           totalCommitContributions
           totalIssueContributions
           totalPullRequestContributions
           totalPullRequestReviewContributions
           contributionCalendar {{
             totalContributions
-            weeks {{
-              contributionDays {{
-                date
-                contributionCount
-                contributionLevel
-              }}
-            }}
+            weeks {{ contributionDays {{ date contributionCount contributionLevel }} }}
           }}
         }}
       }}
-    }}
-    """
-    res = gh_request("https://api.github.com/graphql", token, {"query": query})
-    return res["data"]["user"]["contributionsCollection"]
+    }}"""
+    res = gh_request("https://api.github.com/graphql", token, {"query": meta_q})
+    rolling_col = res["data"]["user"]["contributionsCollection"]
+    years = sorted(rolling_col.get("contributionYears") or [dt.datetime.now(dt.timezone.utc).year], reverse=True)
+
+    calendars: dict[str, dict] = {"rolling": convert(rolling_col, "Last 12 months")}
+    current_col = rolling_col
+
+    for y in years[:4]:
+        yq = f"""query {{
+          user(login: "{USERNAME}") {{
+            contributionsCollection(from: "{y}-01-01T00:00:00Z", to: "{y}-12-31T23:59:59Z") {{
+              totalCommitContributions
+              totalIssueContributions
+              totalPullRequestContributions
+              totalPullRequestReviewContributions
+              contributionCalendar {{
+                totalContributions
+                weeks {{ contributionDays {{ date contributionCount contributionLevel }} }}
+              }}
+            }}
+          }}
+        }}"""
+        yres = gh_request("https://api.github.com/graphql", token, {"query": yq})
+        ycol = yres["data"]["user"]["contributionsCollection"]
+        calendars[str(y)] = convert(ycol, str(y))
+        if y == years[0]:
+            current_col = ycol
+
+    return current_col, calendars, years[:4]
+
+
+def fetch_tool_stats(token: str) -> list[dict]:
+    enriched = []
+    for base in CLI_TOOL_DEFS:
+        item = dict(base)
+        repo = base["repo"]
+        try:
+            rinfo = gh_request(f"https://api.github.com/repos/{repo}", token)
+            item["stars"] = rinfo.get("stargazers_count", 0)
+            item["forks"] = rinfo.get("forks_count", 0)
+            if rinfo.get("pushed_at"):
+                item["updatedAt"] = rinfo["pushed_at"][:10]
+        except Exception as exc:
+            print(f"WARN: tool repo {repo} fetch failed: {exc}")
+
+        try:
+            rel = gh_request(f"https://api.github.com/repos/{repo}/releases/latest", token)
+            if rel.get("tag_name"):
+                item["version"] = rel["tag_name"]
+            assets = rel.get("assets") or []
+            if assets:
+                item["downloads"] = sum(a.get("download_count", 0) for a in assets)
+        except Exception:
+            pass
+
+        enriched.append(item)
+    return enriched
+
+
+def fetch_devto_articles() -> list[dict]:
+    try:
+        req = urllib.request.Request(
+            f"https://dev.to/api/articles?username={USERNAME.lower()}&per_page=30",
+            headers={"User-Agent": "oss-portfolio-sync"},
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = json.loads(resp.read().decode())
+    except Exception as exc:
+        print(f"WARN: dev.to sync failed, using fallback articles: {exc}")
+        return FALLBACK_ARTICLES
+
+    articles = []
+    for a in raw:
+        title = (a.get("title") or "").strip()
+        if not title or "\n" in title or "\r" in title:
+            continue
+        if title.lower().startswith("looking for "):
+            continue
+        read_min = int(a.get("reading_time_minutes") or 0)
+        if read_min < 2:
+            continue
+        tags = a.get("tag_list") or []
+        if isinstance(tags, str):
+            tags = [t.strip() for t in tags.split(",") if t.strip()]
+        topic = " / ".join(t.title() if len(t) > 3 else t.upper() for t in tags[:2]) or "Engineering"
+        articles.append(
+            {
+                "title": title,
+                "date": (a.get("published_at") or "")[:10],
+                "url": a["url"],
+                "topic": topic,
+                "readingTime": read_min,
+                "reactions": int(a.get("public_reactions_count") or 0),
+            }
+        )
+
+    articles.sort(key=lambda x: x["date"], reverse=True)
+    return articles or FALLBACK_ARTICLES
+
+
+def write_all_account_prs(raw_prs: list[dict], today: str) -> None:
+    account_prs = []
+    for p in raw_prs:
+        repo = p["repository_url"].replace("https://api.github.com/repos/", "")
+        merged_at = (p.get("pull_request") or {}).get("merged_at")
+        if merged_at:
+            state = "merged"
+            closed_at = merged_at[:10]
+        elif p["state"] == "closed":
+            state = "closed"
+            closed_at = p["closed_at"][:10] if p.get("closed_at") else None
+        else:
+            state = "open"
+            closed_at = None
+        labels = [l["name"] for l in p.get("labels", []) if l["name"] != "cncf-cla: yes"]
+        account_prs.append(
+            {
+                "number": p["number"],
+                "repo": repo,
+                "title": p["title"],
+                "url": p["html_url"],
+                "state": state,
+                "draft": bool(p.get("draft", False)),
+                "created_at": p["created_at"][:10],
+                "closed_at": closed_at,
+                "labels": labels,
+            }
+        )
+
+    account_prs.sort(key=lambda r: (r["created_at"], r["repo"].lower(), r["number"]), reverse=True)
+    out = f"""export type AccountPrState = 'merged' | 'open' | 'closed';
+
+export interface AccountPullRequest {{
+  number: number;
+  repo: string;
+  title: string;
+  url: string;
+  state: AccountPrState;
+  draft: boolean;
+  created_at: string;
+  closed_at: string | null;
+  labels: string[];
+}}
+
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '{today}';
+
+export const ALL_ACCOUNT_PRS: AccountPullRequest[] = {json.dumps(account_prs, indent=2)};
+"""
+    ALL_PRS_PATH.write_text(out)
+    print(f"Wrote {len(account_prs)} PRs to {ALL_PRS_PATH.name}")
+
+
+def write_pr_files(files_map: dict[str, list[dict]]) -> None:
+    out = f"""export interface ChangedFile {{
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+}}
+
+export const PR_FILES: Record<string, ChangedFile[]> = {json.dumps(files_map, separators=(',', ':'))};
+"""
+    PR_FILES_PATH.write_text(out)
+    print(f"Wrote changed files for {len(files_map)} PRs to {PR_FILES_PATH.name}")
 
 
 def main() -> None:
     token = resolve_token()
-    year = dt.datetime.now(dt.timezone.utc).year
+    today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
 
     raw_prs = search_all(f"type:pr author:{USERNAME}", token)
     raw_issues = search_all(f"type:issue author:{USERNAME}", token)
     orgs_raw = gh_request(f"https://api.github.com/users/{USERNAME}/orgs", token)
-    cal = fetch_calendar(token, year)
+
+    write_all_account_prs(raw_prs, today)
+
+    current_col, calendars, years = fetch_calendars(token)
+    year = years[0]
 
     prs = []
+    raw_body_map: dict[tuple[str, int], str] = {}
     for p in raw_prs:
         repo = p["repository_url"].replace("https://api.github.com/repos/", "")
         if repo in SKIP_PR_REPOS:
             continue
+        raw_body_map[(repo, p["number"])] = p.get("body") or ""
         state = "merged" if p.get("pull_request", {}).get("merged_at") else p["state"]
         all_labels = [l["name"] for l in p.get("labels", [])]
         labels = [l for l in all_labels if l != "cncf-cla: yes"][:4]
@@ -294,11 +863,65 @@ def main() -> None:
 
     prs.sort(key=lambda r: (r["created_at"], r["number"]), reverse=True)
 
+    print(f"Fetching GraphQL details for {len(prs)} PRs...", flush=True)
+    pr_details, files_map = fetch_pr_details_batch(prs, raw_body_map, token)
+    print("Scanning release notes...", flush=True)
+    release_map = fetch_release_map(token)
+    write_pr_files(files_map)
+
+    merge_hours_list: list[float] = []
+    issue_to_prs: dict[tuple[str, int], list[dict]] = defaultdict(list)
+
+    for rec in prs:
+        key = (rec["repo"], rec["number"])
+        det = pr_details.get(key)
+        if det:
+            rec["additions"] = det["additions"]
+            rec["deletions"] = det["deletions"]
+            rec["changedFiles"] = det["changedFiles"]
+            rec["commits"] = det["commits"]
+            if det.get("mergedAtTs"):
+                rec["mergedAt"] = det["mergedAtTs"][:10]
+                if det.get("createdAtTs"):
+                    try:
+                        c_dt = dt.datetime.fromisoformat(det["createdAtTs"].replace("Z", "+00:00"))
+                        m_dt = dt.datetime.fromisoformat(det["mergedAtTs"].replace("Z", "+00:00"))
+                        hrs = (m_dt - c_dt).total_seconds() / 3600.0
+                        if hrs >= 0:
+                            merge_hours_list.append(hrs)
+                    except Exception:
+                        pass
+            ms_ver = parse_version_label(det.get("milestone"))
+            if det.get("milestone"):
+                rec["milestone"] = det["milestone"]
+            if key in release_map:
+                rec["release"] = release_map[key]
+            elif ms_ver and rec["state"] == "merged":
+                rec["release"] = ms_ver
+            if det.get("bodyExcerpt"):
+                rec["bodyExcerpt"] = det["bodyExcerpt"]
+            if det.get("linkedIssues"):
+                rec["linkedIssues"] = det["linkedIssues"]
+                for li in det["linkedIssues"]:
+                    issue_to_prs[(li["repo"], li["number"])].append(
+                        {
+                            "number": rec["number"],
+                            "repo": rec["repo"],
+                            "url": rec["url"],
+                            "state": rec["state"],
+                            "title": rec["title"],
+                        }
+                    )
+        elif key in release_map:
+            rec["release"] = release_map[key]
+
     issues = []
+    issue_title_lookup: dict[tuple[str, int], str] = {}
     for it in raw_issues:
         repo = it["repository_url"].replace("https://api.github.com/repos/", "")
         if repo.startswith(f"{USERNAME}/") or repo in SKIP_ISSUE_REPOS:
             continue
+        issue_title_lookup[(repo, it["number"])] = it["title"]
         all_labels = [l["name"] for l in it.get("labels", [])]
         labels = [l for l in all_labels if l != "cncf-cla: yes"][:4]
         rec_i: dict = {
@@ -314,23 +937,57 @@ def main() -> None:
         }
         if labels:
             rec_i["labels"] = labels
+        lprs = issue_to_prs.get((repo, it["number"]))
+        if lprs:
+            rec_i["linkedPrs"] = lprs
         issues.append(rec_i)
+
+    # Backfill titles on PR linkedIssues where blank
+    for rec in prs:
+        for li in rec.get("linkedIssues") or []:
+            if not li.get("title"):
+                li["title"] = issue_title_lookup.get((li["repo"], li["number"]), f"Issue #{li['number']}")
 
     issues.sort(key=lambda r: (r["created_at"], r["number"]), reverse=True)
 
-    level_map = {
-        "NONE": 0,
-        "FIRST_QUARTILE": 1,
-        "SECOND_QUARTILE": 2,
-        "THIRD_QUARTILE": 3,
-        "FOURTH_QUARTILE": 4,
-    }
-    weeks = [
-        [[d["date"], d["contributionCount"], level_map.get(d["contributionLevel"], 0)] for d in w["contributionDays"]]
-        for w in cal["contributionCalendar"]["weeks"]
-    ]
+    print("Fetching reviews...", flush=True)
+    reviews = fetch_reviews(token)
+    print(f"Fetching CLI tool stats...", flush=True)
+    tools = fetch_tool_stats(token)
+    print("Fetching dev.to articles...", flush=True)
+    articles = fetch_devto_articles()
+
+    # Monthly velocity across active months (up to last 12 months)
+    month_buckets: dict[str, dict[str, int]] = defaultdict(lambda: {"merged": 0, "open": 0, "closed": 0})
+    for p in prs:
+        ym = p["created_at"][:7]
+        month_buckets[ym][p["state"]] += 1
+    all_months = sorted(month_buckets.keys())
+    if all_months:
+        # Build continuous range for last 12 months ending at max month
+        end_y, end_m = map(int, all_months[-1].split("-"))
+        months_range = []
+        y_cur, m_cur = end_y, end_m
+        for _ in range(12):
+            months_range.append(f"{y_cur:04d}-{m_cur:02d}")
+            m_cur -= 1
+            if m_cur == 0:
+                m_cur = 12
+                y_cur -= 1
+        months_range.reverse()
+        monthly_velocity = [
+            {"month": ym, **month_buckets.get(ym, {"merged": 0, "open": 0, "closed": 0})}
+            for ym in months_range
+        ]
+    else:
+        monthly_velocity = []
 
     merged_prs = [r for r in prs if r["state"] == "merged"]
+    total_additions = sum(r.get("additions", 0) for r in merged_prs)
+    total_deletions = sum(r.get("deletions", 0) for r in merged_prs)
+    median_merge_hours = round(statistics.median(merge_hours_list), 1) if merge_hours_list else 0.0
+    released_prs = sum(1 for r in merged_prs if r.get("release"))
+
     kueue_merged = sum(1 for r in merged_prs if r["repo"] == "kubernetes-sigs/kueue")
     kueue_issues = sum(1 for i in issues if i["repo"] == "kubernetes-sigs/kueue")
     lws_merged = sum(1 for r in merged_prs if r["repo"] == "kubernetes-sigs/lws")
@@ -394,7 +1051,24 @@ def main() -> None:
             slug = slug.replace("--", "-")
         sig_cats.append({"id": slug.strip("-"), "label": sig_name, "count": cnt})
 
-    content = f"""export interface PullRequest {{
+    weeks = calendars[str(year)]["weeks"]
+
+    content = f"""export interface LinkedIssueRef {{
+  number: number;
+  repo: string;
+  url: string;
+  title: string;
+}}
+
+export interface LinkedPrRef {{
+  number: number;
+  repo: string;
+  url: string;
+  state: 'merged' | 'open' | 'closed';
+  title: string;
+}}
+
+export interface PullRequest {{
   number: number;
   repo: string;
   title: string;
@@ -403,10 +1077,19 @@ def main() -> None:
   draft?: boolean;
   created_at: string;
   updated_at: string;
+  mergedAt?: string;
   sig: string;
   tech: string;
   impact?: string;
   labels?: string[];
+  additions?: number;
+  deletions?: number;
+  changedFiles?: number;
+  commits?: number;
+  milestone?: string;
+  release?: string;
+  bodyExcerpt?: string;
+  linkedIssues?: LinkedIssueRef[];
 }}
 
 export interface UpstreamIssue {{
@@ -420,18 +1103,48 @@ export interface UpstreamIssue {{
   sig: string;
   comments: number;
   labels?: string[];
+  linkedPrs?: LinkedPrRef[];
+}}
+
+export interface CodeReview {{
+  number: number;
+  repo: string;
+  title: string;
+  url: string;
+  prState: 'merged' | 'open' | 'closed';
+  reviewState: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED';
+  reviewCount: number;
+  reviewed_at: string;
+  sig: string;
+}}
+
+export interface OwnersRef {{
+  repo: string;
+  path: string;
+  role: string;
+  url: string;
+  prUrl: string;
+  prLabel: string;
+  scope: string;
 }}
 
 export interface CliTool {{
   name: string;
   repo: string;
   installCmd: string;
+  altInstallCmd?: string;
   description: string;
   tech: string[];
   url: string;
   referenceUrl?: string;
   referenceLabel?: string;
   version: string;
+  stars?: number;
+  forks?: number;
+  downloads?: number;
+  updatedAt?: string;
+  demoCmd?: string;
+  demoOutput?: string[];
 }}
 
 export interface Project {{
@@ -470,6 +1183,27 @@ export interface Article {{
   date: string;
   url: string;
   topic: string;
+  readingTime?: number;
+  reactions?: number;
+}}
+
+export interface MonthlyVelocityPoint {{
+  month: string;
+  merged: number;
+  open: number;
+  closed: number;
+}}
+
+export type ContributionDay = [string, number, number];
+
+export interface ContributionCalendarData {{
+  label: string;
+  total: number;
+  commits: number;
+  prs: number;
+  issues: number;
+  reviews: number;
+  weeks: ContributionDay[][];
 }}
 
 export const PROFILE = {{
@@ -489,48 +1223,9 @@ export const PROFILE = {{
 
 export const ORGANIZATIONS: OrganizationMembership[] = {json.dumps(orgs, indent=2)};
 
-export const KREW_PLUGINS: CliTool[] = [
-  {{
-    name: 'kubecorrelate',
-    repo: 'Dasmat13/kubecorrelate',
-    installCmd: 'kubectl krew install kubecorrelate',
-    description: 'CLI stream that correlates container logs, Kubernetes events, rollout updates, and node pressure signals in a single view.',
-    tech: ['Go', 'client-go', 'Krew'],
-    url: 'https://github.com/Dasmat13/kubecorrelate',
-    referenceUrl: 'https://github.com/kubernetes-sigs/krew-index/pull/6078',
-    referenceLabel: 'krew-index #6078',
-    version: 'v0.1.6'
-  }},
-  {{
-    name: 'kubectl-tripwire',
-    repo: 'Dasmat13/kubectl-tripwire',
-    installCmd: 'kubectl krew install tripwire',
-    description: 'Admission webhook analyzer that probes webhook endpoints and flags timeout risks or fail-closed rules on control-plane namespaces.',
-    tech: ['Go', 'AdmissionReview', 'Krew'],
-    url: 'https://github.com/Dasmat13/kubectl-tripwire',
-    referenceUrl: 'https://github.com/kubernetes-sigs/krew-index/pull/6107',
-    referenceLabel: 'krew-index #6107',
-    version: 'v0.1.0'
-  }},
-  {{
-    name: 'whystuck',
-    repo: 'Dasmat13/whystuck',
-    installCmd: 'go install github.com/Dasmat13/whystuck/cmd/whystuck@latest',
-    description: 'Zero-dependency Go CLI and kubectl plugin that traces Pending workloads across native scheduling, Kueue, Karpenter, PVCs, and crash loops.',
-    tech: ['Go 1.24', 'kubectl plugin', 'Kueue', 'Karpenter'],
-    url: 'https://github.com/Dasmat13/whystuck',
-    version: 'v0.1.0'
-  }},
-  {{
-    name: 'wiretrim',
-    repo: 'Dasmat13/wiretrim',
-    installCmd: 'go install github.com/Dasmat13/wiretrim/cmd/wiretrim@latest',
-    description: 'Prefix-cache-safe local HTTP proxy that compacts noisy tool logs, redacts leaked keys and .env secrets pre-egress, and exposes a /_ui/ diff viewer.',
-    tech: ['Go 1.24', 'HTTP Proxy', 'Secret Redaction'],
-    url: 'https://github.com/Dasmat13/wiretrim',
-    version: 'v0.1.0'
-  }}
-];
+export const OWNERS_REFS: OwnersRef[] = {json.dumps(OWNERS_REFS, indent=2)};
+
+export const KREW_PLUGINS: CliTool[] = {json.dumps(tools, indent=2)};
 
 export const FEATURED_PROJECTS: Project[] = [
   {{
@@ -652,32 +1347,7 @@ export const UPSTREAM_HIGHLIGHTS: UpstreamHighlight[] = [
   }}
 ];
 
-export const ARTICLES: Article[] = [
-  {{
-    title: 'I built kubectl-tripwire to find admission webhook problems before they break a cluster',
-    date: '2026-07-29',
-    url: 'https://dev.to/dasmat13/i-built-kubectl-tripwire-to-find-admission-webhook-problems-before-they-break-a-cluster-4bh2',
-    topic: 'Kubernetes / Webhooks'
-  }},
-  {{
-    title: 'Chronological K8s Debugging: Merging Logs, Events, and Node Alerts on the Fly',
-    date: '2026-07-15',
-    url: 'https://dev.to/dasmat13/chronological-k8s-debugging-merging-logs-events-and-node-alerts-on-the-fly-c62',
-    topic: 'Go / Krew'
-  }},
-  {{
-    title: 'Inside a Kubernetes Bug Fix: Investigating an Integer Overflow in Dynamic Resource Allocation (DRA)',
-    date: '2026-07-13',
-    url: 'https://dev.to/dasmat13/inside-a-kubernetes-bug-fix-investigating-an-integer-overflow-in-dynamic-resource-allocation-dra-2mn2',
-    topic: 'Kubernetes / DRA'
-  }},
-  {{
-    title: 'I Built GitWorld Engine: A GitHub Action That Turns Your Contributions into an Animated City',
-    date: '2026-07-11',
-    url: 'https://dev.to/dasmat13/i-built-gitworld-engine-a-github-action-that-turns-your-contributions-into-an-animated-city-302',
-    topic: 'GitHub Actions / SVG'
-  }}
-];
+export const ARTICLES: Article[] = {json.dumps(articles, indent=2)};
 
 export const EDUCATION = {{
   degree: 'B.Tech in Computer Science and Engineering',
@@ -689,6 +1359,8 @@ export const ALL_PULL_REQUESTS: PullRequest[] = {json.dumps(prs, indent=2)};
 
 export const ALL_ISSUES: UpstreamIssue[] = {json.dumps(issues, indent=2)};
 
+export const ALL_REVIEWS: CodeReview[] = {json.dumps(reviews, indent=2)};
+
 export const METRICS = {{
   totalPrs: ALL_PULL_REQUESTS.length,
   mergedPrs: ALL_PULL_REQUESTS.filter(p => p.state === 'merged').length,
@@ -697,26 +1369,42 @@ export const METRICS = {{
   totalIssues: ALL_ISSUES.length,
   openIssues: ALL_ISSUES.filter(i => i.state === 'open').length,
   closedIssues: ALL_ISSUES.filter(i => i.state === 'closed').length,
-  totalContributions: {cal["contributionCalendar"]["totalContributions"]},
-  commitContributions: {cal["totalCommitContributions"]},
-  issueContributions: {cal["totalIssueContributions"]},
-  reviewContributions: {cal["totalPullRequestReviewContributions"]},
+  totalReviews: ALL_REVIEWS.length,
+  releasedPrs: {released_prs},
+  totalAdditions: {total_additions},
+  totalDeletions: {total_deletions},
+  medianMergeHours: {median_merge_hours},
+  totalContributions: {current_col["contributionCalendar"]["totalContributions"]},
+  commitContributions: {current_col["totalCommitContributions"]},
+  issueContributions: {current_col["totalIssueContributions"]},
+  reviewContributions: {current_col["totalPullRequestReviewContributions"]},
   calendarYear: {year},
   cncfRepos: new Set(ALL_PULL_REQUESTS.map(p => p.repo)).size,
   krewPlugins: 2,
-  azureCerts: 2
+  azureCerts: 2,
+  syncedAt: '{today}'
 }};
 
 export const REPO_BREAKDOWN = {json.dumps(repo_breakdown, indent=2)};
 
 export const SIG_CATEGORIES = {json.dumps(sig_cats, indent=2)};
 
-export type ContributionDay = [string, number, number];
+export const MONTHLY_VELOCITY: MonthlyVelocityPoint[] = {json.dumps(monthly_velocity, indent=2)};
+
+export const CALENDAR_KEYS: string[] = {json.dumps(["rolling"] + [str(y) for y in years])};
+
+export const CONTRIBUTION_CALENDARS: Record<string, ContributionCalendarData> = {json.dumps(calendars)};
+
 export const CONTRIBUTION_WEEKS: ContributionDay[][] = {json.dumps(weeks)};
 """
 
     OUT_PATH.write_text(content)
-    print(f"Synced {len(prs)} PRs ({len(merged_prs)} merged), {len(issues)} upstream issues, {len(orgs)} orgs, {cal['contributionCalendar']['totalContributions']} contributions ({year})")
+    print(
+        f"Synced {len(prs)} PRs ({len(merged_prs)} merged, +{total_additions}/-{total_deletions}, "
+        f"median {median_merge_hours}h, {released_prs} released), {len(issues)} issues, "
+        f"{len(reviews)} reviews, {len(articles)} articles, {len(orgs)} orgs, "
+        f"years={years}"
+    )
 
 
 if __name__ == "__main__":

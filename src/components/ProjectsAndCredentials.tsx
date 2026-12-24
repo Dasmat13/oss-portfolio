@@ -60,7 +60,11 @@ export const ProjectsAndCredentials: FC = () => {
               >
                 <div className="article-main">
                   <span className="article-title">{article.title}</span>
-                  <span className="article-topic">{article.topic}</span>
+                  <span className="article-topic">
+                    {article.topic}
+                    {article.readingTime ? ` · ${article.readingTime} min` : ''}
+                    {article.reactions && article.reactions > 0 ? ` · ${article.reactions}♥` : ''}
+                  </span>
                 </div>
                 <div className="article-right">
                   <span className="article-date">{article.date}</span>

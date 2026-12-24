@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { HeaderNav } from './components/HeaderNav';
 import { IntroSection } from './components/IntroSection';
 import { UpstreamHighlights } from './components/UpstreamHighlights';
@@ -9,22 +9,90 @@ import { ProjectsAndCredentials } from './components/ProjectsAndCredentials';
 import { ContributionDrawer } from './components/ContributionDrawer';
 import { CommandPalette } from './components/CommandPalette';
 import { Footer } from './components/Footer';
-import type { PullRequest } from './data/portfolioData';
+import { ALL_PULL_REQUESTS, type PullRequest } from './data/portfolioData';
+import { ALL_ACCOUNT_PRS } from './data/allAccountPrs';
+
+function findPrFromHash(hash: string): PullRequest | null {
+  if (!hash.startsWith('#pr=')) return null;
+  const raw = decodeURIComponent(hash.slice(4));
+  const sep = raw.lastIndexOf('#');
+  if (sep === -1) return null;
+  const repo = raw.slice(0, sep);
+  const num = Number(raw.slice(sep + 1));
+  if (!repo || !Number.isFinite(num)) return null;
+
+  const upstream = ALL_PULL_REQUESTS.find(p => p.repo === repo && p.number === num);
+  if (upstream) return upstream;
+
+  const acct = ALL_ACCOUNT_PRS.find(p => p.repo === repo && p.number === num);
+  if (!acct) return null;
+  return {
+    number: acct.number,
+    repo: acct.repo,
+    title: acct.title,
+    url: acct.url,
+    state: acct.state,
+    draft: acct.draft,
+    created_at: acct.created_at,
+    updated_at: acct.closed_at || acct.created_at,
+    sig: acct.repo.startsWith('Dasmat13/') ? 'Personal Repo' : 'GitHub',
+    tech: 'GitHub',
+    labels: acct.labels
+  };
+}
+
+function buildPrHash(pr: PullRequest): string {
+  return `#pr=${encodeURIComponent(pr.repo)}#${pr.number}`;
+}
 
 export default function App() {
-  const [selectedPr, setSelectedPr] = useState<PullRequest | null>(null);
+  const [selectedPr, setSelectedPr] = useState<PullRequest | null>(() => findPrFromHash(window.location.hash));
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('overview');
   const [isAllPrsPage, setIsAllPrsPage] = useState(() => window.location.hash === '#all-prs');
+  const lastViewHashRef = useRef<string>(
+    window.location.hash === '#all-prs' ? '#all-prs' : '#prs'
+  );
+
+  const openPr = useCallback((pr: PullRequest) => {
+    const currentHash = window.location.hash;
+    if (!currentHash.startsWith('#pr=')) {
+      lastViewHashRef.current = currentHash || '#overview';
+    }
+    setSelectedPr(pr);
+    const target = buildPrHash(pr);
+    if (window.location.hash !== target) {
+      window.history.pushState(null, '', target);
+    }
+  }, []);
+
+  const closePr = useCallback(() => {
+    setSelectedPr(null);
+    if (window.location.hash.startsWith('#pr=')) {
+      window.history.replaceState(null, '', lastViewHashRef.current || '#overview');
+    }
+  }, []);
 
   useEffect(() => {
     const syncRoute = () => {
       const hash = window.location.hash;
+      const prFromHash = findPrFromHash(hash);
+      if (prFromHash) {
+        setSelectedPr(prFromHash);
+        return;
+      }
+
+      if (selectedPr && !hash.startsWith('#pr=')) {
+        setSelectedPr(null);
+      }
+
       const showAllPrs = hash === '#all-prs';
       setIsAllPrsPage(showAllPrs);
       if (showAllPrs) {
+        lastViewHashRef.current = '#all-prs';
         window.scrollTo({ top: 0, behavior: 'auto' });
       } else if (hash.startsWith('#') && hash.length > 1) {
+        lastViewHashRef.current = hash;
         const targetId = hash.slice(1);
         setTimeout(() => {
           document.getElementById(targetId)?.scrollIntoView();
@@ -33,8 +101,12 @@ export default function App() {
     };
 
     window.addEventListener('hashchange', syncRoute);
-    return () => window.removeEventListener('hashchange', syncRoute);
-  }, []);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, [selectedPr]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -82,14 +154,14 @@ export default function App() {
             onBack={() => {
               window.location.hash = '#overview';
             }}
-            onSelectPr={pr => setSelectedPr(pr)}
+            onSelectPr={openPr}
           />
         ) : (
           <>
             <IntroSection />
             <UpstreamHighlights />
             <ToolsSection />
-            <PrExplorerSection onSelectPr={pr => setSelectedPr(pr)} />
+            <PrExplorerSection onSelectPr={openPr} />
             <ProjectsAndCredentials />
           </>
         )}
@@ -99,13 +171,13 @@ export default function App() {
 
       <ContributionDrawer
         pr={selectedPr}
-        onClose={() => setSelectedPr(null)}
+        onClose={closePr}
       />
 
       <CommandPalette
         isOpen={isPaletteOpen}
         onClose={() => setIsPaletteOpen(false)}
-        onSelectPr={pr => setSelectedPr(pr)}
+        onSelectPr={openPr}
       />
     </div>
   );

@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import type { FC } from 'react';
 import {
   ArrowLeft,
+  Check,
+  Copy,
+  Download,
   ExternalLink,
   GitMerge,
   GitPullRequest,
@@ -67,12 +70,30 @@ function renderStatusIcon(status: Exclude<StatusFilter, 'all'>) {
   }
 }
 
+function escapeCsvCell(value: string): string {
+  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+function triggerDownload(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export const AllPrsPage: FC<AllPrsPageProps> = ({ onBack, onSelectPr }) => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedRepo, setSelectedRepo] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [groupMode, setGroupMode] = useState<GroupMode>('repo');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
+  const [copiedMd, setCopiedMd] = useState(false);
 
   const stats = useMemo(() => {
     let merged = 0;
@@ -176,6 +197,39 @@ export const AllPrsPage: FC<AllPrsPageProps> = ({ onBack, onSelectPr }) => {
     setSearchQuery('');
   };
 
+  const handleCopyMarkdown = () => {
+    const lines = filteredPrs.map(
+      pr => `- [${pr.repo}#${pr.number}](${pr.url}) (${getDisplayStatus(pr)}, ${pr.created_at}) — ${pr.title}`
+    );
+    navigator.clipboard.writeText(lines.join('\n'));
+    setCopiedMd(true);
+    setTimeout(() => setCopiedMd(false), 1800);
+  };
+
+  const handleExportCsv = () => {
+    const header = ['repo', 'number', 'status', 'title', 'created_at', 'closed_at', 'url', 'labels'];
+    const rows = filteredPrs.map(pr => [
+      pr.repo,
+      String(pr.number),
+      getDisplayStatus(pr),
+      pr.title,
+      pr.created_at,
+      pr.closed_at || '',
+      pr.url,
+      pr.labels.join('; ')
+    ]);
+    const csv = [header, ...rows].map(r => r.map(escapeCsvCell).join(',')).join('\n');
+    triggerDownload(`dasmat13-prs-${ALL_ACCOUNT_PRS_SYNCED_AT}.csv`, csv, 'text/csv;charset=utf-8');
+  };
+
+  const handleExportJson = () => {
+    triggerDownload(
+      `dasmat13-prs-${ALL_ACCOUNT_PRS_SYNCED_AT}.json`,
+      JSON.stringify(filteredPrs, null, 2),
+      'application/json;charset=utf-8'
+    );
+  };
+
   const renderPrRow = (pr: AccountPullRequest, showRepo: boolean) => {
     const displayStatus = getDisplayStatus(pr);
     return (
@@ -256,7 +310,7 @@ export const AllPrsPage: FC<AllPrsPageProps> = ({ onBack, onSelectPr }) => {
           <p className="all-prs-subtitle">
             Every PR authored by @{PROFILE.handle} ({stats.minDate} to {stats.maxDate}) —{' '}
             {stats.total} total across {stats.repoCount} repos, including personal and
-            learning repos. Click any row to load diff stats from GitHub.
+            learning repos. Click any row for diff stats, or export the filtered view.
           </p>
         </div>
       </div>
@@ -426,11 +480,28 @@ export const AllPrsPage: FC<AllPrsPageProps> = ({ onBack, onSelectPr }) => {
         )}
       </div>
 
-      <div className="all-prs-result-meta">
-        Showing {filteredPrs.length} of {stats.total} pull requests
-        {groupMode === 'repo' && filteredPrs.length > 0
-          ? ` across ${groupedByRepo.length} repos`
-          : ''}
+      <div className="all-prs-meta-bar">
+        <div className="all-prs-result-meta">
+          Showing {filteredPrs.length} of {stats.total} pull requests
+          {groupMode === 'repo' && filteredPrs.length > 0
+            ? ` across ${groupedByRepo.length} repos`
+            : ''}
+        </div>
+
+        <div className="export-actions" aria-label="Export filtered pull requests">
+          <button type="button" onClick={handleCopyMarkdown} className="export-btn" disabled={filteredPrs.length === 0}>
+            {copiedMd ? <Check size={12} /> : <Copy size={12} />}
+            <span>{copiedMd ? 'Copied MD' : 'Copy Markdown'}</span>
+          </button>
+          <button type="button" onClick={handleExportCsv} className="export-btn" disabled={filteredPrs.length === 0}>
+            <Download size={12} />
+            <span>CSV</span>
+          </button>
+          <button type="button" onClick={handleExportJson} className="export-btn" disabled={filteredPrs.length === 0}>
+            <Download size={12} />
+            <span>JSON</span>
+          </button>
+        </div>
       </div>
 
       {filteredPrs.length === 0 ? (

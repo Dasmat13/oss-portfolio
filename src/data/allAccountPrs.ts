@@ -12,9 +12,25 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-23';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-24';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
+  {
+    "number": 1494,
+    "repo": "kubernetes-sigs/lws",
+    "title": "KEP-1493: add spec.suspend for LeaderWorkerSet and DisaggregatedSet",
+    "url": "https://github.com/kubernetes-sigs/lws/pull/1494",
+    "state": "open",
+    "draft": false,
+    "created_at": "2026-12-23",
+    "closed_at": null,
+    "labels": [
+      "kind/feature",
+      "release-note-none",
+      "size/L",
+      "kind/documentation"
+    ]
+  },
   {
     "number": 1492,
     "repo": "kubernetes-sigs/lws",
@@ -111,6 +127,34 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     ]
   },
   {
+    "number": 145983,
+    "repo": "ClickHouse/ClickHouse",
+    "title": "Stop replaying stale client settings after SET profile",
+    "url": "https://github.com/ClickHouse/ClickHouse/pull/145983",
+    "state": "open",
+    "draft": false,
+    "created_at": "2026-12-23",
+    "closed_at": null,
+    "labels": [
+      "comp-cli",
+      "external"
+    ]
+  },
+  {
+    "number": 145981,
+    "repo": "ClickHouse/ClickHouse",
+    "title": "Use view storage StorageID (with UUID) for materialized view insert deduplication",
+    "url": "https://github.com/ClickHouse/ClickHouse/pull/145981",
+    "state": "open",
+    "draft": false,
+    "created_at": "2026-12-23",
+    "closed_at": null,
+    "labels": [
+      "comp-materialized-view",
+      "external"
+    ]
+  },
+  {
     "number": 7669,
     "repo": "mindersec/minder",
     "title": "Return close error for mindev test junit file",
@@ -169,7 +213,9 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "ok-to-test",
       "approved",
       "kind/documentation",
-      "kind/cleanup"
+      "kind/cleanup",
+      "release-note-none",
+      "ci-short"
     ]
   },
   {
@@ -197,7 +243,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
   {
     "number": 26112,
     "repo": "meshery/meshery",
-    "title": "[Server] Emit design download event only after conversion succeeds",
+    "title": "fix(server): emit design download event after response write",
     "url": "https://github.com/meshery/meshery/pull/26112",
     "state": "open",
     "draft": false,
@@ -494,7 +540,8 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "release-note-none",
       "approved",
       "size/M",
-      "kind/documentation"
+      "kind/documentation",
+      "area/website"
     ]
   },
   {
@@ -512,7 +559,8 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "release-note-none",
       "approved",
       "size/M",
-      "kind/documentation"
+      "kind/documentation",
+      "area/website"
     ]
   },
   {
@@ -2158,7 +2206,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "title": "Prevent pod-level requests from undercounting containers",
     "url": "https://github.com/kubernetes-sigs/kueue/pull/16046",
     "state": "closed",
-    "draft": false,
+    "draft": true,
     "created_at": "2026-09-23",
     "closed_at": "2026-09-23",
     "labels": [
@@ -2210,7 +2258,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "created_at": "2026-09-14",
     "closed_at": null,
     "labels": [
-      "stale",
       "owner/area-maintainers",
       "workspace/puppetdb"
     ]
@@ -2225,7 +2272,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "created_at": "2026-09-14",
     "closed_at": null,
     "labels": [
-      "stale",
       "owner/area-maintainers",
       "workspace/ilert"
     ]
@@ -2240,7 +2286,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "created_at": "2026-09-14",
     "closed_at": null,
     "labels": [
-      "stale",
       "owner/area-maintainers",
       "workspace/graphiql"
     ]
@@ -2394,7 +2439,8 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "lgtm",
       "approved",
       "ok-to-test",
-      "size/S"
+      "size/S",
+      "area/dashboard"
     ]
   },
   {
@@ -2412,7 +2458,8 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "approved",
       "kind/cleanup",
       "ok-to-test",
-      "size/XS"
+      "size/XS",
+      "area/dashboard"
     ]
   },
   {
@@ -2889,7 +2936,11 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "lgtm",
       "size/L",
       "kind/flake",
-      "release-note-none"
+      "release-note-none",
+      "approved",
+      "ok-to-test",
+      "needs-priority",
+      "needs-triage"
     ]
   },
   {
@@ -3286,7 +3337,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "title": "Fix subgroup indexing and TPU worker ID assignment when SubGroupSize=1",
     "url": "https://github.com/kubernetes-sigs/lws/pull/930",
     "state": "closed",
-    "draft": false,
+    "draft": true,
     "created_at": "2026-07-16",
     "closed_at": "2026-07-16",
     "labels": [
@@ -3324,33 +3375,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     ]
   },
   {
-    "number": 24566,
-    "repo": "lingdojo/kana-dojo",
-    "title": "ome punch girl",
-    "url": "https://github.com/lingdojo/kana-dojo/pull/24566",
-    "state": "closed",
-    "draft": false,
-    "created_at": "2026-07-15",
-    "closed_at": "2026-07-15",
-    "labels": []
-  },
-  {
-    "number": 6078,
-    "repo": "kubernetes-sigs/krew-index",
-    "title": "Add correlate plugin v0.1.2",
-    "url": "https://github.com/kubernetes-sigs/krew-index/pull/6078",
-    "state": "merged",
-    "draft": false,
-    "created_at": "2026-07-15",
-    "closed_at": "2026-07-15",
-    "labels": [
-      "size/M",
-      "lgtm",
-      "approved",
-      "needs-human-review"
-    ]
-  },
-  {
     "number": 14938,
     "repo": "TheAlgorithms/Python",
     "title": "fix: raise ValueError for zero input in binary_count_trailing_zeros",
@@ -3377,6 +3401,33 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "labels": [
       "invalid",
       "awaiting reviews"
+    ]
+  },
+  {
+    "number": 24566,
+    "repo": "lingdojo/kana-dojo",
+    "title": "ome punch girl",
+    "url": "https://github.com/lingdojo/kana-dojo/pull/24566",
+    "state": "closed",
+    "draft": false,
+    "created_at": "2026-07-15",
+    "closed_at": "2026-07-15",
+    "labels": []
+  },
+  {
+    "number": 6078,
+    "repo": "kubernetes-sigs/krew-index",
+    "title": "Add correlate plugin v0.1.2",
+    "url": "https://github.com/kubernetes-sigs/krew-index/pull/6078",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-07-15",
+    "closed_at": "2026-07-15",
+    "labels": [
+      "size/M",
+      "lgtm",
+      "approved",
+      "needs-human-review"
     ]
   },
   {
@@ -3651,7 +3702,11 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "sig/node",
       "needs-rebase",
       "size/M",
-      "kind/flake"
+      "kind/flake",
+      "release-note-none",
+      "priority/important-longterm",
+      "needs-ok-to-test",
+      "triage/accepted"
     ]
   },
   {
@@ -3669,7 +3724,35 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "kind/cleanup",
       "sig/scalability",
       "sig/scheduling",
-      "area/kube-proxy"
+      "area/kube-proxy",
+      "area/apiserver",
+      "area/kubectl",
+      "area/provider/gcp",
+      "sig/storage",
+      "sig/node",
+      "sig/api-machinery",
+      "sig/cluster-lifecycle",
+      "sig/autoscaling",
+      "size/XXL",
+      "kind/api-change",
+      "sig/contributor-experience",
+      "kind/flake",
+      "area/release-eng",
+      "release-note-none",
+      "sig/auth",
+      "sig/apps",
+      "sig/cli",
+      "area/kubeadm",
+      "sig/instrumentation",
+      "sig/testing",
+      "needs-ok-to-test",
+      "sig/release",
+      "sig/cloud-provider",
+      "needs-priority",
+      "area/dependency",
+      "needs-triage",
+      "area/stable-metrics",
+      "wg/device-management"
     ]
   },
   {
@@ -3687,7 +3770,9 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "size/S",
       "kind/flake",
       "release-note-none",
-      "needs-ok-to-test"
+      "needs-ok-to-test",
+      "needs-priority",
+      "needs-triage"
     ]
   },
   {
@@ -3705,7 +3790,12 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "sig/node",
       "sig/api-machinery",
       "size/S",
-      "kind/api-change"
+      "kind/api-change",
+      "release-note-none",
+      "needs-ok-to-test",
+      "needs-priority",
+      "needs-triage",
+      "wg/device-management"
     ]
   },
   {
@@ -3723,7 +3813,9 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "release-note",
       "size/L",
       "needs-ok-to-test",
-      "needs-priority"
+      "needs-priority",
+      "needs-triage",
+      "wg/device-management"
     ]
   },
   {
@@ -3741,7 +3833,9 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "release-note",
       "size/L",
       "needs-ok-to-test",
-      "needs-priority"
+      "needs-priority",
+      "needs-triage",
+      "wg/device-management"
     ]
   },
   {
@@ -3759,7 +3853,9 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "release-note",
       "size/L",
       "needs-ok-to-test",
-      "needs-priority"
+      "needs-priority",
+      "needs-triage",
+      "wg/device-management"
     ]
   },
   {
@@ -3922,6 +4018,17 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     ]
   },
   {
+    "number": 1,
+    "repo": "Dasmat13/backstage",
+    "title": "fix(techdocs): isolate DOMPurify instance in useSanitizerTransformer to prevent hook pollution",
+    "url": "https://github.com/Dasmat13/backstage/pull/1",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-07-08",
+    "closed_at": "2026-07-08",
+    "labels": []
+  },
+  {
     "number": 34811,
     "repo": "backstage/backstage",
     "title": "fix(techdocs): isolate DOMPurify instance to prevent hook pollution",
@@ -3935,17 +4042,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "size:medium",
       "waiting-for:review"
     ]
-  },
-  {
-    "number": 1,
-    "repo": "Dasmat13/backstage",
-    "title": "fix(techdocs): isolate DOMPurify instance in useSanitizerTransformer to prevent hook pollution",
-    "url": "https://github.com/Dasmat13/backstage/pull/1",
-    "state": "merged",
-    "draft": false,
-    "created_at": "2026-07-08",
-    "closed_at": "2026-07-08",
-    "labels": []
   },
   {
     "number": 920,
@@ -4000,6 +4096,17 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "labels": [
       "invalid"
     ]
+  },
+  {
+    "number": 11971,
+    "repo": "SigNoz/signoz",
+    "title": "Fix SQL injection vulnerabilities in alert history and query endpoints",
+    "url": "https://github.com/SigNoz/signoz/pull/11971",
+    "state": "closed",
+    "draft": false,
+    "created_at": "2026-07-03",
+    "closed_at": "2026-07-21",
+    "labels": []
   },
   {
     "number": 914,
@@ -4062,17 +4169,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "approved",
       "ok-to-test"
     ]
-  },
-  {
-    "number": 11971,
-    "repo": "SigNoz/signoz",
-    "title": "Fix SQL injection vulnerabilities in alert history and query endpoints",
-    "url": "https://github.com/SigNoz/signoz/pull/11971",
-    "state": "closed",
-    "draft": false,
-    "created_at": "2026-07-03",
-    "closed_at": "2026-07-21",
-    "labels": []
   },
   {
     "number": 32278,

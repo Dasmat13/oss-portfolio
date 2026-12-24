@@ -50,12 +50,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet src/data/portfolioData.ts; then
+          if git diff --quiet src/data/portfolioData.ts src/data/allAccountPrs.ts src/data/prFiles.ts; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git add src/data/portfolioData.ts
-          git commit -m "chore(sync): update GitHub PRs, issues, and contribution metrics"
+          git add src/data/portfolioData.ts src/data/allAccountPrs.ts src/data/prFiles.ts
+          git commit -m "chore(sync): update GitHub PRs, reviews, diff stats, and contribution metrics"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 

@@ -1,10 +1,40 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FC } from 'react';
 import { Check, Copy, ExternalLink, FileText, MapPin } from 'lucide-react';
-import { CONTRIBUTION_WEEKS, METRICS, ORGANIZATIONS, PROFILE, REPO_BREAKDOWN } from '../data/portfolioData';
+import {
+  CALENDAR_KEYS,
+  CONTRIBUTION_CALENDARS,
+  METRICS,
+  MONTHLY_VELOCITY,
+  ORGANIZATIONS,
+  PROFILE,
+  REPO_BREAKDOWN
+} from '../data/portfolioData';
+
+function formatCompact(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  return String(n);
+}
+
+function formatMergeTime(hours: number): string {
+  if (!hours || hours <= 0) return '—';
+  if (hours < 24) return `${Math.round(hours)}h`;
+  const days = hours / 24;
+  return `${days >= 10 ? Math.round(days) : days.toFixed(1)}d`;
+}
+
+function formatMonthLabel(ym: string): string {
+  const [y, m] = ym.split('-');
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const idx = Number(m) - 1;
+  return `${names[idx] || m}${m === '01' ? ` '${y.slice(2)}` : ''}`;
+}
 
 export const IntroSection: FC = () => {
   const [copied, setCopied] = useState(false);
+  const [activeCalKey, setActiveCalKey] = useState<string>(() =>
+    CONTRIBUTION_CALENDARS[String(METRICS.calendarYear)] ? String(METRICS.calendarYear) : 'rolling'
+  );
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(PROFILE.email);
@@ -12,9 +42,16 @@ export const IntroSection: FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const activeCal = CONTRIBUTION_CALENDARS[activeCalKey] || CONTRIBUTION_CALENDARS.rolling;
+
   const mergedPct = (METRICS.mergedPrs / METRICS.totalPrs) * 100;
   const openPct = (METRICS.openPrs / METRICS.totalPrs) * 100;
   const closedPct = (METRICS.closedPrs / METRICS.totalPrs) * 100;
+
+  const maxMonthly = useMemo(
+    () => Math.max(1, ...MONTHLY_VELOCITY.map(m => m.merged + m.open + m.closed)),
+    []
+  );
 
   return (
     <section id="overview" className="intro-wrapper">
@@ -88,8 +125,17 @@ export const IntroSection: FC = () => {
             </div>
             <div className="stat-cell">
               <span className="stat-value">{METRICS.totalContributions.toLocaleString()}</span>
-              <span className="stat-label">2026 Contributions</span>
+              <span className="stat-label">{METRICS.calendarYear} Contributions</span>
             </div>
+          </div>
+
+          <div className="stats-sub-row">
+            <span title={`+${METRICS.totalAdditions.toLocaleString()} / -${METRICS.totalDeletions.toLocaleString()} lines across merged PRs`}>
+              <strong className="diff-add">+{formatCompact(METRICS.totalAdditions)}</strong>{' '}
+              <strong className="diff-del">-{formatCompact(METRICS.totalDeletions)}</strong> LOC merged
+            </span>
+            <span>Median merge: <strong>{formatMergeTime(METRICS.medianMergeHours)}</strong></span>
+            <span>Released: <strong>{METRICS.releasedPrs}</strong> PRs</span>
           </div>
 
           <div className="ratio-wrap">
@@ -112,19 +158,39 @@ export const IntroSection: FC = () => {
         </aside>
       </div>
 
-      <div className="heatmap-card" aria-label="2026 GitHub contribution calendar">
+      <div className="heatmap-card" aria-label="GitHub contribution calendar">
         <div className="heatmap-header">
-          <span className="heatmap-title">
-            {METRICS.totalContributions.toLocaleString()} contributions in 2026
-          </span>
+          <div className="heatmap-title-row">
+            <span className="heatmap-title">
+              {activeCal.total.toLocaleString()} contributions ·{' '}
+              {activeCalKey === 'rolling' ? 'last 12 months' : `in ${activeCalKey}`}
+            </span>
+            <div className="cal-year-switch" role="tablist" aria-label="Contribution period">
+              {CALENDAR_KEYS.map(key => {
+                const label = key === 'rolling' ? '12m' : key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeCalKey === key}
+                    onClick={() => setActiveCalKey(key)}
+                    className={`cal-year-btn ${activeCalKey === key ? 'active' : ''}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <span className="heatmap-breakdown">
-            {METRICS.commitContributions} commits · {METRICS.totalPrs} upstream PRs · {METRICS.issueContributions} issues · {METRICS.reviewContributions} reviews
+            {activeCal.commits} commits · {activeCal.prs} PRs · {activeCal.issues} issues · {activeCal.reviews} reviews
           </span>
         </div>
 
         <div className="heatmap-scroll">
           <div className="heatmap-grid">
-            {CONTRIBUTION_WEEKS.map((week, wIdx) => (
+            {activeCal.weeks.map((week, wIdx) => (
               <div key={wIdx} className="heatmap-week">
                 {week.map(([date, count, level]) => (
                   <span
@@ -147,6 +213,41 @@ export const IntroSection: FC = () => {
           <span className="heatmap-cell lvl-4" />
           <span>More</span>
         </div>
+
+        {MONTHLY_VELOCITY.length > 0 && (
+          <div className="velocity-wrap" aria-label="Monthly pull request velocity">
+            <div className="breakdown-header">
+              <span className="breakdown-title">Monthly PR velocity</span>
+              <span className="breakdown-sub">Last 12 months by opened date (stacked merged / open / closed)</span>
+            </div>
+            <div className="velocity-chart">
+              {MONTHLY_VELOCITY.map(pt => {
+                const total = pt.merged + pt.open + pt.closed;
+                const heightPct = total > 0 ? Math.max(8, (total / maxMonthly) * 100) : 0;
+                const mergedH = total > 0 ? (pt.merged / total) * 100 : 0;
+                const openH = total > 0 ? (pt.open / total) * 100 : 0;
+                const closedH = total > 0 ? (pt.closed / total) * 100 : 0;
+                return (
+                  <div
+                    key={pt.month}
+                    className="velocity-col"
+                    title={`${pt.month}: ${pt.merged} merged, ${pt.open} open, ${pt.closed} closed (${total} total)`}
+                  >
+                    <div className="velocity-track">
+                      {total > 0 && <span className="velocity-total-label">{total}</span>}
+                      <div className="velocity-bar" style={{ height: `${heightPct}%` }}>
+                        {pt.closed > 0 && <span className="v-seg closed" style={{ height: `${closedH}%` }} />}
+                        {pt.open > 0 && <span className="v-seg open" style={{ height: `${openH}%` }} />}
+                        {pt.merged > 0 && <span className="v-seg merged" style={{ height: `${mergedH}%` }} />}
+                      </div>
+                    </div>
+                    <span className="velocity-month">{formatMonthLabel(pt.month)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="breakdown-wrap">
           <div className="breakdown-header">
