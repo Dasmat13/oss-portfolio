@@ -12,9 +12,48 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-24';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-25';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
+  {
+    "number": 7719,
+    "repo": "mindersec/minder",
+    "title": "Retry GitHub hooks and check runs after rate-limit reset",
+    "url": "https://github.com/mindersec/minder/pull/7719",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-24",
+    "closed_at": "2026-12-24",
+    "labels": []
+  },
+  {
+    "number": 13143,
+    "repo": "backstage/community-plugins",
+    "title": "chore(gitops-profiles): migrate workspace to Jest 30",
+    "url": "https://github.com/backstage/community-plugins/pull/13143",
+    "state": "open",
+    "draft": false,
+    "created_at": "2026-12-24",
+    "closed_at": null,
+    "labels": [
+      "owner/area-maintainers",
+      "workspace/gitops-profiles"
+    ]
+  },
+  {
+    "number": 13142,
+    "repo": "backstage/community-plugins",
+    "title": "chore(nomad): migrate workspace to Jest 30",
+    "url": "https://github.com/backstage/community-plugins/pull/13142",
+    "state": "open",
+    "draft": false,
+    "created_at": "2026-12-24",
+    "closed_at": null,
+    "labels": [
+      "owner/area-maintainers",
+      "workspace/nomad"
+    ]
+  },
   {
     "number": 1494,
     "repo": "kubernetes-sigs/lws",
@@ -1520,7 +1559,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "title": "feat(adr): support document categories and grouped filtering",
     "url": "https://github.com/backstage/community-plugins/pull/11701",
     "state": "open",
-    "draft": true,
+    "draft": false,
     "created_at": "2026-10-24",
     "closed_at": null,
     "labels": [
@@ -2253,10 +2292,10 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/community-plugins",
     "title": "chore(puppetdb): migrate workspace to Jest 30",
     "url": "https://github.com/backstage/community-plugins/pull/10968",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-09-14",
-    "closed_at": null,
+    "closed_at": "2026-12-24",
     "labels": [
       "owner/area-maintainers",
       "workspace/puppetdb"
@@ -2267,10 +2306,10 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/community-plugins",
     "title": "chore(ilert): migrate workspace to Jest 30",
     "url": "https://github.com/backstage/community-plugins/pull/10967",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-09-14",
-    "closed_at": null,
+    "closed_at": "2026-12-24",
     "labels": [
       "owner/area-maintainers",
       "workspace/ilert"
@@ -2281,10 +2320,10 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/community-plugins",
     "title": "chore(graphiql): migrate workspace to Jest 30",
     "url": "https://github.com/backstage/community-plugins/pull/10966",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-09-14",
-    "closed_at": null,
+    "closed_at": "2026-12-24",
     "labels": [
       "owner/area-maintainers",
       "workspace/graphiql"
@@ -4183,19 +4222,6 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "size/M",
       "v4.x",
       "Stale"
-    ]
-  },
-  {
-    "number": 1,
-    "repo": "Dasmat13/github_action",
-    "title": "create github-actions-demo.yml",
-    "url": "https://github.com/Dasmat13/github_action/pull/1",
-    "state": "merged",
-    "draft": false,
-    "created_at": "2026-06-28",
-    "closed_at": "2026-06-28",
-    "labels": [
-      "good first issue"
     ]
   },
   {
