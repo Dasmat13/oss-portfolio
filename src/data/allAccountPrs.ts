@@ -12,9 +12,23 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-25';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-26';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
+  {
+    "number": 6109,
+    "repo": "llm-d/llm-d-router",
+    "title": "fix(epp): reject unsupported file-discovery flags in --validate-config",
+    "url": "https://github.com/llm-d/llm-d-router/pull/6109",
+    "state": "open",
+    "draft": false,
+    "created_at": "2026-12-25",
+    "closed_at": null,
+    "labels": [
+      "size/M",
+      "area/epp"
+    ]
+  },
   {
     "number": 7719,
     "repo": "mindersec/minder",
