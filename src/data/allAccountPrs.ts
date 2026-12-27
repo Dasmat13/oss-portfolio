@@ -12,7 +12,7 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-26';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-27';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
   {
