@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Story } from './components/Story';
 import { HeaderNav } from './components/HeaderNav';
 import { IntroSection } from './components/IntroSection';
 import { UpstreamHighlights } from './components/UpstreamHighlights';
@@ -45,10 +46,31 @@ function buildPrHash(pr: PullRequest): string {
   return `#pr=${encodeURIComponent(pr.repo)}#${pr.number}`;
 }
 
+const isStoryRoute = () => ['', '#overview', '#story'].includes(location.hash);
+
 export default function App() {
+  const [story, setStory] = useState(isStoryRoute);
+  useEffect(() => {
+    const route = () => setStory(isStoryRoute());
+    window.addEventListener('hashchange', route);
+    window.addEventListener('popstate', route);
+    return () => {
+      window.removeEventListener('hashchange', route);
+      window.removeEventListener('popstate', route);
+    };
+  }, []);
+  return story ? <Story /> : <Archive />;
+}
+
+function Archive() {
+  useEffect(() => {
+    const hash = location.hash.slice(1);
+    const target = document.getElementById(hash);
+    window.scrollTo({top: target ? target.offsetTop - 72 : 0, behavior: 'instant'});
+  }, []);
   const [selectedPr, setSelectedPr] = useState<PullRequest | null>(() => findPrFromHash(window.location.hash));
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSection] = useState('archive');
   const [isAllPrsPage, setIsAllPrsPage] = useState(() => window.location.hash === '#all-prs');
   const lastViewHashRef = useRef<string>(
     window.location.hash === '#all-prs' ? '#all-prs' : '#prs'
@@ -57,7 +79,7 @@ export default function App() {
   const openPr = useCallback((pr: PullRequest) => {
     const currentHash = window.location.hash;
     if (!currentHash.startsWith('#pr=')) {
-      lastViewHashRef.current = currentHash || '#overview';
+      lastViewHashRef.current = currentHash || '#archive';
     }
     setSelectedPr(pr);
     const target = buildPrHash(pr);
@@ -69,7 +91,7 @@ export default function App() {
   const closePr = useCallback(() => {
     setSelectedPr(null);
     if (window.location.hash.startsWith('#pr=')) {
-      window.history.replaceState(null, '', lastViewHashRef.current || '#overview');
+      window.history.replaceState(null, '', lastViewHashRef.current || '#archive');
     }
   }, []);
 
@@ -121,7 +143,7 @@ export default function App() {
 
   useEffect(() => {
     if (isAllPrsPage) return;
-    const sections = ['overview', 'highlights', 'tools', 'prs', 'projects', 'credentials'];
+    const sections = ['archive', 'highlights', 'tools', 'prs', 'projects', 'credentials'];
     const handleScroll = () => {
       const scrollPos = window.scrollY + 140;
       for (const id of sections) {

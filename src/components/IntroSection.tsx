@@ -71,7 +71,7 @@ export const IntroSection: FC = () => {
   );
 
   return (
-    <section id="overview" className="intro-wrapper">
+    <section id="archive" className="intro-wrapper">
       <div className="hero">
         <div className="identity">
           <p className="eyebrow">
