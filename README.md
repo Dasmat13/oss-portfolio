@@ -2,14 +2,19 @@
 
 Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go systems engineering work at [dasmat13.github.io/oss-portfolio](https://dasmat13.github.io/oss-portfolio/).
 
+## Orbital Lab
+
+Walk through the lab with WASD and drag to look around. On a phone, use the directional pad and swipe to look. Select a monitor to read its content, or use **Stations** for direct access. Scroll through the eight viewpoints in a continuous loop.
+
+- Press 1–8 to travel to a station and Enter to open it.
+- Press Escape to return, Home to reset the view, or Ctrl/Cmd + K to search.
+- Select the hologram for the technology library.
+
+The lab uses Three.js and WebGL 2. The directory works without WebGL. Technology marks come from Devicon and Simple Icons and belong to their respective owners.
+
 ## Highlights
 
-- **244 Upstream Pull Requests** across **38 repositories** (**134 merged**, **41 open**, **69 closed**), including:
-  - `kubernetes-sigs/kueue` (95 PRs, 72 merged)
-  - `kubernetes-sigs/lws` (36 PRs, 23 merged)
-  - `backstage/backstage` & `backstage/community-plugins` (24 PRs, 11 merged)
-  - `kubernetes-sigs/kubespray` (9 PRs, 6 merged — appointed Cilium plugin reviewer)
-  - `kubernetes/kubernetes`, `cilium/cilium`, `argoproj/argo-cd`, `mindersec/minder`, `meshery/meshery`, `ClickHouse/ClickHouse`, `SigNoz/signoz`
+- Upstream pull requests, issues, and reviews across Kubernetes SIGs, Backstage, Cilium, Argo CD and other projects. The contribution explorer uses the synced data in `src/data`.
 - **Official Kubernetes Krew Plugins**: [`kubecorrelate`](https://github.com/Dasmat13/kubecorrelate) and [`kubectl-tripwire`](https://github.com/Dasmat13/kubectl-tripwire)
 - **Go Systems Tooling**: [`wiretrim`](https://github.com/Dasmat13/wiretrim) and [`whystuck`](https://github.com/Dasmat13/whystuck)
 - **Command Palette (`Cmd+K` / `Ctrl+K`)**, SIG/category filter tabs, and slide-over PR details drawer.
