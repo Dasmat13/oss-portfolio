@@ -90,7 +90,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({ isOpen, onClose, onSel
       subtitle: 'Dasmat Hansda — Resume',
       icon: <ExternalLink size={14} />,
       action: () => {
-        window.open(PROFILE.resumeUrl, '_blank');
+        window.location.hash = '#contact';
         onClose();
       }
     });

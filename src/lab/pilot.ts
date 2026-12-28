@@ -1,0 +1,231 @@
+import * as T from 'three';
+import { room } from './room';
+import { wrap } from './stations';
+
+export function pilot(
+  canvas: HTMLCanvasElement,
+  choose: (index: number) => void,
+  highlight: (index: number) => void
+) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(62, 1, 0.055, 120);
+  camera.rotation.order = 'YXZ';
+  const { screens, globe, dispose } = room(scene, innerWidth < 760);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let yaw = 0,
+    pitch = 0,
+    focus = 0,
+    paused = false,
+    lastWheel = 0,
+    frame = 0,
+    last = performance.now(),
+    time = 0;
+  let drag: { x: number; y: number; distance: number } | null = null;
+  const keys = new Set<string>();
+  const ray = new T.Raycaster();
+  const step = Math.PI / 4;
+  const destination = new T.Vector3();
+  let transit = false,
+    targetYaw = 0,
+    targetPitch = 0,
+    bearing = 0,
+    endBearing = 0;
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, 1600 / w));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = camera.aspect < 0.86 ? 80 : 60;
+    camera.updateProjectionMatrix();
+  }
+  function home() {
+    transit = false;
+    camera.position.set(0, 2.64, 5.17);
+    yaw = 0;
+    pitch = -0.035;
+    focus = 0;
+    highlight(0);
+  }
+  function travel(index: number) {
+    focus = wrap(index);
+    highlight(focus);
+    targetYaw = -focus * step;
+    targetYaw += Math.round((yaw - targetYaw) / (Math.PI * 2)) * Math.PI * 2;
+    const distance = Math.min(
+      5.0,
+      Math.max(3.45, (focus === 0 ? 3.34 : 2.6) / (camera.aspect * Math.tan((camera.fov * Math.PI) / 360)))
+    );
+    const r = 6.62 - distance;
+    bearing = Math.atan2(-camera.position.x, -camera.position.z);
+    endBearing = targetYaw + Math.round((bearing - targetYaw) / (Math.PI * 2)) * Math.PI * 2;
+    destination.set(-Math.sin(targetYaw) * r, 2.04, Math.cos(targetYaw) * -r);
+    targetPitch = Math.atan2(screens[focus].position.y - 2.04, distance);
+    transit = true;
+  }
+  function point(x: number, y: number) {
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new T.Vector2(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2),
+      camera
+    );
+    return ray.intersectObjects(screens, false)[0]?.object.userData.index as number | undefined;
+  }
+  function down(e: PointerEvent) {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.focus({ preventScroll: true });
+    drag = { x: e.clientX, y: e.clientY, distance: 0 };
+  }
+  function move(e: PointerEvent) {
+    if (!drag) {
+      canvas.style.cursor = point(e.clientX, e.clientY) == null ? 'grab' : 'pointer';
+      return;
+    }
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    drag.distance += Math.hypot(dx, dy);
+    if (drag.distance > 5) {
+      transit = false;
+      yaw += dx * 0.005;
+      pitch = T.MathUtils.clamp(pitch + dy * 0.004, -0.95, 0.95);
+      canvas.style.cursor = 'grabbing';
+    }
+  }
+  function up(e: PointerEvent) {
+    const click = drag && drag.distance <= 5;
+    drag = null;
+    canvas.style.cursor = 'grab';
+    if (!click) return;
+    const hit = point(e.clientX, e.clientY);
+    if (hit != null) {
+      travel(hit);
+      choose(hit);
+    } else if (ray.intersectObject(globe, true).length) choose(5);
+  }
+  function wheel(e: WheelEvent) {
+    if (e.ctrlKey || e.metaKey || paused) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastWheel > 510 && Math.abs(e.deltaY) > 3) {
+      travel(focus + Math.sign(e.deltaY));
+      lastWheel = now;
+    }
+  }
+  function keydown(e: KeyboardEvent) {
+    if (paused || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'enter' && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) {
+      e.preventDefault();
+      choose(focus);
+    }
+    if (k === 'home') home();
+    if (/^[1-8]$/.test(k)) travel(Number(k) - 1);
+    if (['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'shift'].includes(k)) {
+      e.preventDefault();
+      keys.add(k);
+      transit = false;
+    }
+  }
+  const keyup = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
+  const blur = () => {
+    keys.clear();
+    drag = null;
+  };
+  const cancel = () => {
+    drag = null;
+  };
+  const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b));
+  function draw(now: number) {
+    frame = requestAnimationFrame(draw);
+    const elapsed = (now - last) / 1000;
+    const dt = Math.min(0.065, elapsed);
+    last = now;
+    if (paused) return;
+    time += dt;
+    if (transit) {
+      const t = reduced ? 1 : 1 - Math.exp(-elapsed * 5);
+      // Follow a circular path around the projector instead of crossing through it.
+      bearing += (endBearing - bearing) * t;
+      const radius = T.MathUtils.lerp(
+        Math.hypot(camera.position.x, camera.position.z),
+        Math.hypot(destination.x, destination.z),
+        t
+      );
+      camera.position.set(
+        -Math.sin(bearing) * radius,
+        T.MathUtils.lerp(camera.position.y, destination.y, t),
+        -Math.cos(bearing) * radius
+      );
+      yaw += (targetYaw - yaw) * t;
+      pitch += (targetPitch - pitch) * t;
+      if (camera.position.distanceTo(destination) < 0.006 && Math.abs(yaw - targetYaw) < 0.002)
+        transit = false;
+    } else {
+      yaw += axis('arrowleft', 'arrowright') * dt * 1.8;
+      const forward = axis('w', 's') || axis('arrowup', 'arrowdown');
+      const right = axis('d', 'a');
+      if (forward || right) {
+        const stride = ((keys.has('shift') ? 5.5 : 3.1) * dt) / Math.hypot(forward, right);
+        const v = camera.position;
+        v.x += (right * Math.cos(yaw) - forward * Math.sin(yaw)) * stride;
+        v.z += (-right * Math.sin(yaw) - forward * Math.cos(yaw)) * stride;
+        const scale = T.MathUtils.clamp(Math.hypot(v.x, v.z), 1.62, 5.24) / Math.hypot(v.x, v.z);
+        v.x *= scale;
+        v.z *= scale;
+        v.y = T.MathUtils.lerp(v.y, 2.04, 0.15);
+      }
+    }
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    camera.updateMatrixWorld();
+    if (!transit) {
+      const hit = point(canvas.clientWidth / 2, canvas.clientHeight / 2);
+      const closest = hit ?? wrap(Math.round(-yaw / step));
+      if (closest !== focus) {
+        focus = closest;
+        highlight(focus);
+      }
+    }
+    if (!reduced) {
+      globe.rotation.y = time * 0.31;
+      globe.position.y = 1.54 + 0.045 * Math.sin(time * 1.6);
+    }
+    renderer.render(scene, camera);
+  }
+  resize();
+  home();
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  window.addEventListener('resize', resize, options);
+  window.addEventListener('keydown', keydown, options);
+  window.addEventListener('keyup', keyup, options);
+  window.addEventListener('blur', blur, options);
+  canvas.addEventListener('pointerdown', down, options);
+  canvas.addEventListener('pointermove', move, options);
+  canvas.addEventListener('pointerup', up, options);
+  canvas.addEventListener('pointercancel', cancel, options);
+  canvas.addEventListener('wheel', wheel, { ...options, passive: false });
+  frame = requestAnimationFrame(draw);
+  return {
+    travel,
+    home,
+    pause(value: boolean) {
+      paused = value;
+      blur();
+    },
+    move(k: string, held: boolean) {
+      transit = false;
+      if (held) keys.add(k);
+      else keys.delete(k);
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      events.abort();
+      dispose();
+      renderer.dispose();
+    }
+  };
+}

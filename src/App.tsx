@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Story } from './components/Story';
-import { HeaderNav } from './components/HeaderNav';
+import { Lab } from './lab/Lab';
+import { stations } from './lab/stations';
+import { stack } from './lab/stack';
+import { PROFILE } from './data/portfolioData';
+import { ArrowLeft, Search, X } from 'lucide-react';
+import './lab/lab.css';
 import { IntroSection } from './components/IntroSection';
 import { UpstreamHighlights } from './components/UpstreamHighlights';
 import { ToolsSection } from './components/ToolsSection';
@@ -15,17 +19,22 @@ import { ALL_ACCOUNT_PRS } from './data/allAccountPrs';
 
 function findPrFromHash(hash: string): PullRequest | null {
   if (!hash.startsWith('#pr=')) return null;
-  const raw = decodeURIComponent(hash.slice(4));
+  let raw: string;
+  try {
+    raw = decodeURIComponent(hash.slice(4));
+  } catch {
+    return null;
+  }
   const sep = raw.lastIndexOf('#');
   if (sep === -1) return null;
   const repo = raw.slice(0, sep);
   const num = Number(raw.slice(sep + 1));
   if (!repo || !Number.isFinite(num)) return null;
 
-  const upstream = ALL_PULL_REQUESTS.find(p => p.repo === repo && p.number === num);
+  const upstream = ALL_PULL_REQUESTS.find((p) => p.repo === repo && p.number === num);
   if (upstream) return upstream;
 
-  const acct = ALL_ACCOUNT_PRS.find(p => p.repo === repo && p.number === num);
+  const acct = ALL_ACCOUNT_PRS.find((p) => p.repo === repo && p.number === num);
   if (!acct) return null;
   return {
     number: acct.number,
@@ -46,161 +55,152 @@ function buildPrHash(pr: PullRequest): string {
   return `#pr=${encodeURIComponent(pr.repo)}#${pr.number}`;
 }
 
-const isStoryRoute = () => ['', '#overview', '#story'].includes(location.hash);
-
-export default function App() {
-  const [story, setStory] = useState(isStoryRoute);
-  useEffect(() => {
-    const route = () => setStory(isStoryRoute());
-    window.addEventListener('hashchange', route);
-    window.addEventListener('popstate', route);
-    return () => {
-      window.removeEventListener('hashchange', route);
-      window.removeEventListener('popstate', route);
-    };
-  }, []);
-  return story ? <Story /> : <Archive />;
+function readStation() {
+  const id = location.hash.slice(1);
+  if (id === 'all-prs' || stations.some((s) => s.id === id)) return id;
+  return id.startsWith('pr=') ? 'prs' : '';
 }
 
-function Archive() {
+export default function App() {
+  const [station, setStation] = useState(readStation);
+  const [palette, setPalette] = useState(false);
+  const [selected, setSelected] = useState(() => findPrFromHash(location.hash));
+  const [visited, setVisited] = useState(() => new Set<string>());
+  const reader = useRef<HTMLDivElement>(null);
+  const navigate = useCallback((id: string) => {
+    setStation(id);
+    setSelected(null);
+    history.replaceState(null, '', id ? '#' + id : location.pathname + location.search);
+  }, []);
   useEffect(() => {
-    const hash = location.hash.slice(1);
-    const target = document.getElementById(hash);
-    window.scrollTo({top: target ? target.offsetTop - 72 : 0, behavior: 'instant'});
-  }, []);
-  const [selectedPr, setSelectedPr] = useState<PullRequest | null>(() => findPrFromHash(window.location.hash));
-  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('archive');
-  const [isAllPrsPage, setIsAllPrsPage] = useState(() => window.location.hash === '#all-prs');
-  const lastViewHashRef = useRef<string>(
-    window.location.hash === '#all-prs' ? '#all-prs' : '#prs'
-  );
-
-  const openPr = useCallback((pr: PullRequest) => {
-    const currentHash = window.location.hash;
-    if (!currentHash.startsWith('#pr=')) {
-      lastViewHashRef.current = currentHash || '#archive';
+    function sync() {
+      const id = readStation();
+      setStation(id);
+      setSelected(findPrFromHash(location.hash));
     }
-    setSelectedPr(pr);
-    const target = buildPrHash(pr);
-    if (window.location.hash !== target) {
-      window.history.pushState(null, '', target);
-    }
-  }, []);
-
-  const closePr = useCallback(() => {
-    setSelectedPr(null);
-    if (window.location.hash.startsWith('#pr=')) {
-      window.history.replaceState(null, '', lastViewHashRef.current || '#archive');
-    }
-  }, []);
-
-  useEffect(() => {
-    const syncRoute = () => {
-      const hash = window.location.hash;
-      const prFromHash = findPrFromHash(hash);
-      if (prFromHash) {
-        setSelectedPr(prFromHash);
-        return;
-      }
-
-      if (selectedPr && !hash.startsWith('#pr=')) {
-        setSelectedPr(null);
-      }
-
-      const showAllPrs = hash === '#all-prs';
-      setIsAllPrsPage(showAllPrs);
-      if (showAllPrs) {
-        lastViewHashRef.current = '#all-prs';
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } else if (hash.startsWith('#') && hash.length > 1) {
-        lastViewHashRef.current = hash;
-        const targetId = hash.slice(1);
-        setTimeout(() => {
-          document.getElementById(targetId)?.scrollIntoView();
-        }, 0);
-      }
-    };
-
-    window.addEventListener('hashchange', syncRoute);
-    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
     return () => {
-      window.removeEventListener('hashchange', syncRoute);
-      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
     };
-  }, [selectedPr]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsPaletteOpen(prev => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
-
   useEffect(() => {
-    if (isAllPrsPage) return;
-    const sections = ['archive', 'highlights', 'tools', 'prs', 'projects', 'credentials'];
-    const handleScroll = () => {
-      const scrollPos = window.scrollY + 140;
-      for (const id of sections) {
-        const el = document.getElementById(id);
-        if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPos >= top && scrollPos < top + height) {
-            setActiveSection(id);
-            break;
-          }
-        }
+    if (!station) return;
+    setVisited((prev) => new Set(prev).add(station === 'all-prs' ? 'prs' : station));
+    const pane = reader.current!;
+    pane.scrollTop = 0;
+    pane.parentElement
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'instant' });
+    pane.focus({ preventScroll: true });
+  }, [station]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !selected && !palette) navigate('');
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !selected) {
+        e.preventDefault();
+        setPalette((v) => !v);
       }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isAllPrsPage]);
-
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [navigate, palette, selected]);
+  const openPr = useCallback((pr: PullRequest) => {
+    setSelected(pr);
+    history.replaceState(null, '', buildPrHash(pr));
+  }, []);
+  const closePr = useCallback(() => {
+    setSelected(null);
+    history.replaceState(null, '', station ? '#' + station : location.pathname + location.search);
+  }, [station]);
+  const open = useCallback((i: number) => navigate(stations[i].id), [navigate]);
+  const search = useCallback(() => setPalette(true), []);
   return (
-    <div className="site-shell">
-      <HeaderNav
-        onOpenPalette={() => setIsPaletteOpen(true)}
-        activeSection={isAllPrsPage ? 'all-prs' : activeSection}
-      />
-
-      <main className="main-container">
-        {isAllPrsPage ? (
-          <AllPrsPage
-            onBack={() => {
-              window.location.hash = '#overview';
-            }}
-            onSelectPr={openPr}
-          />
-        ) : (
-          <>
-            <IntroSection />
-            <UpstreamHighlights />
-            <ToolsSection />
-            <PrExplorerSection onSelectPr={openPr} />
-            <ProjectsAndCredentials />
-          </>
-        )}
-      </main>
-
-      <Footer />
-
-      <ContributionDrawer
-        pr={selectedPr}
-        onClose={closePr}
-      />
-
-      <CommandPalette
-        isOpen={isPaletteOpen}
-        onClose={() => setIsPaletteOpen(false)}
-        onSelectPr={openPr}
-      />
-    </div>
+    <>
+      <Lab paused={!!station || palette || !!selected} open={open} search={search} visited={visited} />
+      {station && (
+        <div
+          className="terminal-shade"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) navigate('');
+          }}
+          inert={!!selected || palette}
+        >
+          <section className="terminal" role="dialog" aria-modal="true" aria-label="Portfolio terminal">
+            <header>
+              <button onClick={() => navigate('')}>
+                <ArrowLeft size={17} /> Lab
+              </button>
+              <strong>DH / TERMINAL</strong>
+              <button aria-label="Search portfolio" onClick={search}>
+                <Search size={18} />
+              </button>
+              <button aria-label="Close terminal" onClick={() => navigate('')}>
+                <X size={20} />
+              </button>
+            </header>
+            <nav aria-label="Portfolio sections">
+              {stations.map((s) => (
+                <button
+                  key={s.id}
+                  aria-current={station === s.id ? 'page' : undefined}
+                  onClick={() => navigate(s.id)}
+                >
+                  {s.name}
+                </button>
+              ))}
+            </nav>
+            <div className="terminal-body" ref={reader} tabIndex={-1}>
+              {station === 'archive' && <IntroSection />}
+              {station === 'highlights' && <UpstreamHighlights />}
+              {station === 'tools' && <ToolsSection />}
+              {station === 'prs' && <PrExplorerSection onSelectPr={openPr} />}
+              {station === 'all-prs' && <AllPrsPage onSelectPr={openPr} onBack={() => navigate('prs')} />}
+              {(station === 'projects' || station === 'credentials') && (
+                <ProjectsAndCredentials section={station} />
+              )}
+              {station === 'stack' && (
+                <>
+                  <h2 className="section-title">Technology library</h2>
+                  <p className="section-subtitle">
+                    Languages, platforms and tools from my projects and open source work.
+                  </p>
+                  <div className="logo-grid">
+                    {stack.map((item) => (
+                      <div key={item.name}>
+                        <img alt="" src={item.src} />
+                        {item.name}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              {station === 'contact' && (
+                <>
+                  <h2 className="section-title">Contact Dasmat</h2>
+                  <p className="section-subtitle">
+                    {PROFILE.location} · <a href={'mailto:' + PROFILE.email}>{PROFILE.email}</a>
+                  </p>
+                  <Footer />
+                  <object
+                    className="resume-view"
+                    type="application/pdf"
+                    data={PROFILE.resumeUrl}
+                    aria-label="Résumé"
+                  >
+                    <a href={PROFILE.resumeUrl} download>
+                      Download résumé
+                    </a>
+                  </object>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+      <ContributionDrawer pr={selected} onClose={closePr} />
+      <CommandPalette isOpen={palette} onClose={() => setPalette(false)} onSelectPr={openPr} />
+    </>
   );
 }
