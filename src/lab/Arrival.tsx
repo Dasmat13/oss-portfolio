@@ -1,6 +1,12 @@
-import { useEffect, useRef } from 'react';
-import { ArrowUpRight, ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, ArrowRight, ArrowLeft, Volume2, VolumeX, Box, Pause, Play } from 'lucide-react';
 import { METRICS } from '../data/portfolioData';
+import { Chapter, type Reader } from './Chapters';
+import { chime } from './audio';
+import './control.css';
+
+const chapters = ['Home', 'Diagnosis', 'Security', 'Upstream', 'Review', 'Contact'];
+const turn = (i: number) => (i + chapters.length) % chapters.length;
 
 export function AudioButton({ on, toggle }: { on: boolean; toggle: () => void }) {
   return (
@@ -11,17 +17,16 @@ export function AudioButton({ on, toggle }: { on: boolean; toggle: () => void })
   );
 }
 
-type Props = { launch: () => void; quick: () => void; on: boolean; toggle: () => void; leaving: boolean };
-export function Arrival({ launch, quick, on, toggle, leaving }: Props) {
-  const particles = useRef<HTMLCanvasElement>(null);
+function Signals({ chapter, frozen }: { chapter: number; frozen: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const canvas = particles.current!,
-      ctx = canvas.getContext('2d')!;
-    const motes = Array.from({ length: 185 }, () => [Math.random(), Math.random(), Math.random()]);
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx || frozen) return;
+    const dots = Array.from({ length: 155 }, () => [Math.random(), Math.random(), Math.random()]);
     let frame = 0;
-    const start = performance.now();
-    const paint = (now: number) => {
+    function paint(now: number) {
+      if (!ctx) return;
       frame = requestAnimationFrame(paint);
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -29,80 +34,199 @@ export function Arrival({ launch, quick, on, toggle, leaving }: Props) {
         canvas.width = w;
         canvas.height = h;
       }
-      const time = (now - start) * 0.001;
       ctx.clearRect(0, 0, w, h);
-      for (const [x, y, z] of motes) {
-        const drift = (time * (z + 0.14) * 0.025 + y) % 1;
-        const px = ((x + 0.16 * drift) % 1) * w,
-          py = (1 - drift) * h;
-        ctx.globalAlpha = Math.sin(drift * Math.PI) * (0.42 + 0.27 * Math.cos(time * 1.7 + x * 50));
-        ctx.fillStyle = z > 0.65 ? '#ffaf68' : '#cceaff';
-        ctx.fillRect(px, py, z * 1.8 + 0.35, z * 1.8 + 0.35);
+      const time = now * 0.001;
+      const hero = chapter === 0;
+      const portrait = w < h;
+      for (const [x, y, z] of dots) {
+        const f = (y + time * (0.05 + z * 0.16)) % 1;
+        const beam = hero && z > 0.4;
+        const px = beam
+          ? (portrait ? 0.51 : 0.724) * w + (x - 0.5) * (portrait ? 0.55 : 0.3) * w
+          : x * w + Math.sin(time + x * 70) * 17;
+        const py = beam ? (portrait ? 0.49 : 0.83) * h - f * h * (portrait ? 0.25 : 0.38) : h * (1 - f);
+        ctx.globalAlpha =
+          Math.sin(f * Math.PI) *
+          (0.35 + 0.38 * Math.sin(z * 380 + time) ** 2) *
+          (hero || chapter === 5 ? 1 : 0.45);
+        ctx.fillStyle = z > 0.32 ? '#ff9b4d' : '#cce4ef';
+        ctx.fillRect(px, py, beam ? 1.15 : 1.9, beam ? 3 + z * 7 : 1.9);
       }
-    };
+    }
     frame = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [chapter, frozen]);
+  return <canvas ref={ref} aria-hidden="true" />;
+}
+
+type Props = Reader & {
+  launch: () => void;
+  on: boolean;
+  toggle: () => void;
+  leaving: boolean;
+  paused: boolean;
+};
+export function Arrival({ launch, open, inspect, on, toggle, leaving, paused }: Props) {
+  const [index, setIndex] = useState(0);
+  const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const body = useRef<HTMLElement>(null);
+  const start = useRef(0);
+  const wheel = useRef({ last: 0, delta: 0 });
+
+  function go(next: number) {
+    const n = turn(next);
+    if (n === index) return;
+    chime(n);
+    setIndex(n);
+  }
+  function scrollStep(direction: number) {
+    const el = body.current;
+    if (!el) return;
+    if (direction > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 2) return;
+    if (direction < 0 && el.scrollTop > 2) return;
+    go(index + direction);
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (paused || leaving || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (
+        ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'].includes(
+          e.key
+        )
+      ) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.key === 'Home') go(0);
+        else if (e.key === 'End') go(chapters.length - 1);
+        else go(index + (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) ? 1 : -1));
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
   return (
     <div
-      className={'arrival' + (leaving ? ' departing' : '')}
+      className={'control-plane' + (leaving ? ' departing' : '') + (still ? ' still' : '')}
+      data-step={index}
+      onTouchStart={(e) => {
+        start.current = e.touches[0].clientY;
+      }}
+      onTouchEnd={(e) => {
+        const dy = start.current - e.changedTouches[0].clientY;
+        if (Math.abs(dy) > 54 && body.current && body.current.scrollHeight <= body.current.clientHeight + 2)
+          scrollStep(Math.sign(dy));
+      }}
       onWheel={(e) => {
-        if (e.deltaY > 25 && !e.ctrlKey) launch();
+        if (e.ctrlKey || paused || leaving) return;
+        const now = performance.now();
+        if (now - wheel.current.last < 640) return;
+        wheel.current.delta += e.deltaY * (e.deltaMode ? 18 : 1);
+        if (Math.abs(wheel.current.delta) < 38) return;
+        const direction = Math.sign(wheel.current.delta);
+        wheel.current = { last: now, delta: 0 };
+        scrollStep(direction);
       }}
     >
-      <canvas ref={particles} aria-hidden="true" />
+      <div className="scenery" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <Signals chapter={index} frozen={still || paused} />
       <header>
-        <div className="mission-mark">
+        <button className="brand-cp" onClick={() => go(0)} aria-label="Control Plane home">
           <svg
-            viewBox="0 0 50 44"
-            width="47"
+            viewBox="-22 -24 44 48"
+            width="36"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="2.3"
             aria-hidden="true"
           >
-            <circle cx="25" cy="22" r="15" />
-            <ellipse cx="25" cy="22" rx="25" ry="6" transform="rotate(-35 25 22)" />
-            <circle cx="43" cy="7" r="3" fill="#ff8244" stroke="none" />
+            <path d="M0-21 19-11 0 0-19-11Z M-19-6 0 5 19-6M-19 0 0 11 19 0M-19 6 0 17 19 6" />
           </svg>
-          ORBITAL LAB
+          Control Plane
+        </button>
+        <nav>
+          <button onClick={() => open(2)}>Projects</button>
+          <button onClick={() => open(4)}>Résumé</button>
+          <button onClick={launch}>
+            <Box size={15} /> 3D lab
+          </button>
+        </nav>
+        <div className="prefs">
+          <button
+            aria-label={still ? 'Play animation' : 'Pause animation'}
+            title={still ? 'Play animation' : 'Pause animation'}
+            onClick={() => setStill(!still)}
+          >
+            {still ? <Play /> : <Pause />}
+          </button>
+          <AudioButton on={on} toggle={toggle} />
         </div>
-        <AudioButton on={on} toggle={toggle} />
       </header>
-      <section className="boarding">
-        <div className="flight-label">
-          <i /> Open source engineer
-        </div>
-        <h1>
-          Dasmat
-          <br />
-          Hansda<span>.</span>
-        </h1>
-        <p>I build Go tools for Kubernetes and review Cilium networking changes in Kubespray.</p>
-        <div className="boarding-buttons">
-          <button className="launch" onClick={launch}>
-            Enter the lab <ArrowRight size={20} />
-          </button>
-          <button className="direct" onClick={quick}>
-            View portfolio <ArrowUpRight size={17} />
-          </button>
-        </div>
+      <section ref={body} key={index} className="chapter" aria-label={chapters[index]}>
+        {index !== 0 ? (
+          <Chapter index={index} open={open} inspect={inspect} />
+        ) : (
+          <div className="copy">
+            <small>Go &nbsp; / &nbsp; Kubernetes &nbsp; / &nbsp; Open source</small>
+            <h1>
+              Dasmat
+              <br />
+              Hansda<em>.</em>
+            </h1>
+            <p>
+              I build tools that explain why Kubernetes workloads stall. I also review Cilium networking
+              changes in Kubespray.
+            </p>
+            <div className="choices">
+              <button className="hot" onClick={() => go(1)}>
+                Follow the trace <ArrowRight />
+              </button>
+              <button onClick={() => open(0)}>
+                View portfolio <ArrowUpRight />
+              </button>
+            </div>
+            <div className="evidence">
+              <button onClick={() => open(6)}>
+                <strong>{METRICS.mergedPrs}</strong> merged PRs
+              </button>
+              <button onClick={() => open(7)}>
+                <strong>{METRICS.cncfRepos}</strong> upstream repos
+              </button>
+              <button onClick={() => open(1)}>
+                <strong>2</strong> Krew plugins
+              </button>
+            </div>
+          </div>
+        )}
       </section>
       <footer>
-        <dl>
-          {[
-            [METRICS.mergedPrs, 'Merged PRs'],
-            [METRICS.cncfRepos, 'Upstream repos'],
-            [METRICS.releasedPrs, 'Released PRs']
-          ].map(([n, label]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{n}</dd>
-            </div>
+        <div className="readout" aria-live="polite">
+          0{index + 1} <b>/ 06</b> <span>{chapters[index]}</span>
+        </div>
+        <nav aria-label="Chapter navigation">
+          {chapters.map((item, i) => (
+            <button
+              key={item}
+              aria-label={item}
+              aria-current={index === i ? 'step' : undefined}
+              title={item}
+              onClick={() => go(i)}
+            >
+              <i />
+            </button>
           ))}
-        </dl>
-        <div className="telemetry">
-          <i /> Rourkela, India <span> / </span> 22° N &nbsp; 84° E
+        </nav>
+        <div className="arrows">
+          <span>Scroll to explore</span>
+          <button aria-label="Previous chapter" onClick={() => go(index - 1)}>
+            <ArrowLeft />
+          </button>
+          <button aria-label="Next chapter" onClick={() => go(index + 1)}>
+            <ArrowRight />
+          </button>
         </div>
       </footer>
     </div>

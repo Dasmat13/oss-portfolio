@@ -1,3 +1,4 @@
+import type { Reader } from './Chapters';
 import { Arrival, AudioButton } from './Arrival';
 import { sound, chime } from './audio';
 import type { Report } from './flight';
@@ -20,15 +21,16 @@ import {
 import { stations } from './stations';
 import type { pilot } from './pilot';
 
-type Props = { paused: boolean; open: (index: number) => void; search: () => void; visited: Set<string> };
+type Props = Reader & { paused: boolean; search: () => void; visited: Set<string> };
 
-export function Lab({ paused, open, search, visited }: Props) {
+export function Lab({ paused, open, inspect, search, visited }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof pilot> | null>(null);
   const [focus, setFocus] = useState(0);
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<'loading' | 'live' | 'fallback'>('loading');
   const [boarding, setBoarding] = useState(!location.hash);
+  const [loadLab, setLoadLab] = useState(!!location.hash);
   const [leaving, setLeaving] = useState(false);
   const [audio, setAudio] = useState(false);
   const [mode, setMode] = useState<'lab' | 'brief' | 'flying' | 'pause' | 'finish'>('lab');
@@ -42,6 +44,7 @@ export function Lab({ paused, open, search, visited }: Props) {
   }
   function launch() {
     if (leaving) return;
+    setLoadLab(true);
     chime(0, true);
     setLeaving(true);
     window.setTimeout(
@@ -83,6 +86,7 @@ export function Lab({ paused, open, search, visited }: Props) {
   }, [mode, paused]);
   const blockRef = useRef(blocked);
   useEffect(() => {
+    if (!loadLab) return;
     let alive = true;
     const canvas = ref.current!;
     const fallback = () => setStatus('fallback');
@@ -103,7 +107,7 @@ export function Lab({ paused, open, search, visited }: Props) {
       engine.current?.dispose();
       canvas.removeEventListener('webglcontextlost', fallback);
     };
-  }, [open]);
+  }, [open, loadLab]);
   useEffect(() => {
     blockRef.current = blocked;
     engine.current?.pause(blocked);
@@ -141,10 +145,9 @@ export function Lab({ paused, open, search, visited }: Props) {
           toggle={toggle}
           launch={launch}
           leaving={leaving}
-          quick={() => {
-            setBoarding(false);
-            open(0);
-          }}
+          open={open}
+          inspect={inspect}
+          paused={paused}
         />
       )}
       {mode === 'lab' ? (
