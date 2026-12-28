@@ -4,6 +4,8 @@ Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go system
 
 ## Orbital Lab
 
+Choose **Enter the lab** for the first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
+
 Walk through the lab with WASD and drag to look around. On a phone, use the directional pad and swipe to look. Select a monitor to read its content, or use **Stations** for direct access. Scroll through the eight viewpoints in a continuous loop.
 
 - Press 1–8 to travel to a station and Enter to open it.
@@ -11,6 +13,12 @@ Walk through the lab with WASD and drag to look around. On a phone, use the dire
 - Select the hologram for the technology library.
 
 The lab uses Three.js and WebGL 2. The directory works without WebGL. Technology marks come from Devicon and Simple Icons and belong to their respective owners.
+
+## Flight deck
+
+Launch Orbit to fly through eight gates. Move the mouse, drag on a touchscreen or use WASD to align the ship with the targeting brackets. They turn green when you’re on course. Press Space to pause or use the on-screen pause button.
+
+Visit all eight stations in one session to unlock Eclipse, a faster twelve-gate run. The lab's progress lights and flight scores reset on reload. Neither flight is required to access any portfolio details.
 
 ## Highlights
 

@@ -1,3 +1,5 @@
+import { flight, type Report } from './flight';
+import { chime } from './audio';
 import * as T from 'three';
 import { room } from './room';
 import { wrap } from './stations';
@@ -11,7 +13,7 @@ export function pilot(
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(62, 1, 0.055, 120);
   camera.rotation.order = 'YXZ';
-  const { screens, globe, dispose } = room(scene, innerWidth < 760);
+  const { screens, globe, dispose, update, mark } = room(scene, innerWidth < 760);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let yaw = 0,
     pitch = 0,
@@ -23,6 +25,14 @@ export function pilot(
     time = 0;
   let drag: { x: number; y: number; distance: number } | null = null;
   const keys = new Set<string>();
+  let run: ReturnType<typeof flight> | null = null;
+  function aim(e: PointerEvent) {
+    const bounds = canvas.getBoundingClientRect();
+    run?.steer(
+      ((e.clientX - bounds.left) / bounds.width - 0.5) * 2.4,
+      (0.5 - (e.clientY - bounds.top) / bounds.height) * 2.55
+    );
+  }
   const ray = new T.Raycaster();
   const step = Math.PI / 4;
   const destination = new T.Vector3();
@@ -50,6 +60,7 @@ export function pilot(
   }
   function travel(index: number) {
     focus = wrap(index);
+    chime(focus);
     highlight(focus);
     targetYaw = -focus * step;
     targetYaw += Math.round((yaw - targetYaw) / (Math.PI * 2)) * Math.PI * 2;
@@ -76,9 +87,17 @@ export function pilot(
     if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     canvas.focus({ preventScroll: true });
+    if (run) {
+      aim(e);
+      return;
+    }
     drag = { x: e.clientX, y: e.clientY, distance: 0 };
   }
   function move(e: PointerEvent) {
+    if (run) {
+      aim(e);
+      return;
+    }
     if (!drag) {
       canvas.style.cursor = point(e.clientX, e.clientY) == null ? 'grab' : 'pointer';
       return;
@@ -107,7 +126,7 @@ export function pilot(
     } else if (ray.intersectObject(globe, true).length) choose(5);
   }
   function wheel(e: WheelEvent) {
-    if (e.ctrlKey || e.metaKey || paused) return;
+    if (run || e.ctrlKey || e.metaKey || paused) return;
     e.preventDefault();
     const now = performance.now();
     if (now - lastWheel > 510 && Math.abs(e.deltaY) > 3) {
@@ -118,12 +137,12 @@ export function pilot(
   function keydown(e: KeyboardEvent) {
     if (paused || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === 'enter' && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) {
+    if (!run && k === 'enter' && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) {
       e.preventDefault();
       choose(focus);
     }
-    if (k === 'home') home();
-    if (/^[1-8]$/.test(k)) travel(Number(k) - 1);
+    if (!run && k === 'home') home();
+    if (!run && /^[1-8]$/.test(k)) travel(Number(k) - 1);
     if (['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'shift'].includes(k)) {
       e.preventDefault();
       keys.add(k);
@@ -145,6 +164,15 @@ export function pilot(
     const dt = Math.min(0.065, elapsed);
     last = now;
     if (paused) return;
+    if (run) {
+      run.draw(
+        renderer,
+        Math.min(0.16, elapsed),
+        axis('d', 'a') || axis('arrowright', 'arrowleft'),
+        axis('w', 's') || axis('arrowup', 'arrowdown')
+      );
+      return;
+    }
     time += dt;
     if (transit) {
       const t = reduced ? 1 : 1 - Math.exp(-elapsed * 5);
@@ -190,8 +218,7 @@ export function pilot(
       }
     }
     if (!reduced) {
-      globe.rotation.y = time * 0.31;
-      globe.position.y = 1.54 + 0.045 * Math.sin(time * 1.6);
+      update(time);
     }
     renderer.render(scene, camera);
   }
@@ -210,8 +237,22 @@ export function pilot(
   canvas.addEventListener('wheel', wheel, { ...options, passive: false });
   frame = requestAnimationFrame(draw);
   return {
+    fly(hard: boolean, report: (r: Report) => void) {
+      blur();
+      run?.dispose();
+      run = flight(hard, report);
+      canvas.style.cursor = 'crosshair';
+    },
+    land() {
+      run?.dispose();
+      run = null;
+      blur();
+      home();
+      canvas.style.cursor = 'grab';
+    },
     travel,
     home,
+    mark,
     pause(value: boolean) {
       paused = value;
       blur();
@@ -224,6 +265,7 @@ export function pilot(
     dispose() {
       cancelAnimationFrame(frame);
       events.abort();
+      run?.dispose();
       dispose();
       renderer.dispose();
     }
