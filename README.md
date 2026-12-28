@@ -2,9 +2,15 @@
 
 Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go systems engineering work at [dasmat13.github.io/oss-portfolio](https://dasmat13.github.io/oss-portfolio/).
 
+## Control Plane
+
+Scroll, swipe or use the arrow keys to move through six chapters. **Follow the trace** starts an illustrative whystuck diagnosis. The next chapter shows wiretrim masking fictional values. Both demos run in the browser with sample data.
+
+The upstream view draws one block per merged PR in the synced dataset. Select a repository to highlight its blocks and inspect a change. The reviewer timeline links directly to the underlying PRs.
+
 ## Orbital Lab
 
-Choose **Enter the lab** for the first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
+Choose **3D lab** for the first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
 
 Walk through the lab with WASD and drag to look around. On a phone, use the directional pad and swipe to look. Select a monitor to read its content, or use **Stations** for direct access. Scroll through the eight viewpoints in a continuous loop.
 

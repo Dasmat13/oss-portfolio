@@ -118,7 +118,13 @@ export default function App() {
   const search = useCallback(() => setPalette(true), []);
   return (
     <>
-      <Lab paused={!!station || palette || !!selected} open={open} search={search} visited={visited} />
+      <Lab
+        inspect={openPr}
+        paused={!!station || palette || !!selected}
+        open={open}
+        search={search}
+        visited={visited}
+      />
       {station && (
         <div
           className="terminal-shade"
@@ -130,7 +136,7 @@ export default function App() {
           <section className="terminal" role="dialog" aria-modal="true" aria-label="Portfolio terminal">
             <header>
               <button onClick={() => navigate('')}>
-                <ArrowLeft size={17} /> Lab
+                <ArrowLeft size={17} /> Back
               </button>
               <strong>DH / TERMINAL</strong>
               <button aria-label="Search portfolio" onClick={search}>
