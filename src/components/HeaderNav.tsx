@@ -9,7 +9,7 @@ interface HeaderNavProps {
 }
 
 const NAV_ITEMS = [
-  { id: 'overview', label: 'Overview' },
+  { id: 'archive', label: 'Overview' },
   { id: 'highlights', label: 'Impact' },
   { id: 'tools', label: 'CLI Tools' },
   { id: 'prs', label: 'Contributions' },
@@ -59,7 +59,7 @@ export const HeaderNav: FC<HeaderNavProps> = ({ onOpenPalette, activeSection }) 
           onClick={() => setExpanded(false)}
         >
           <span className="monogram">DH</span>
-          <span className="brand-handle">/{PROFILE.handle}</span>
+          <span className="brand-handle">← Story</span>
         </a>
 
         <button
