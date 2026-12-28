@@ -1,3 +1,4 @@
+import { planet } from './planet';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -18,10 +19,10 @@ export function room(scene: T.Scene, mobile: boolean) {
     if (!materials.has('l' + color)) materials.set('l' + color, new T.MeshBasicMaterial({ color }));
     return materials.get('l' + color)!;
   };
-  const iron = metal('#273857'),
-    dark = metal('#0e172b'),
-    silver = metal('#829ab6'),
-    cyan = lit('#79faff'),
+  const iron = metal('#1c2936'),
+    dark = metal('#0c131c'),
+    silver = metal('#566473'),
+    cyan = lit('#67ddef'),
     white = lit('#e0f7ff');
   const batches = new Map<T.Material, T.BufferGeometry[]>();
   // Bake stationary walls, pipes and console parts into a draw call per finish.
@@ -63,8 +64,8 @@ export function room(scene: T.Scene, mobile: boolean) {
   function ring(m: T.Material, r: number, y: number, t: number) {
     solid(scene, new T.TorusGeometry(r, t, 6, 96), m, 0, y, 0, Math.PI / 2);
   }
-  scene.add(new T.HemisphereLight('#c5dfff', '#5c76ff', 1.85));
-  const key = new T.DirectionalLight('#dbf5ff', 2.2);
+  scene.add(new T.HemisphereLight('#c5dfff', '#4a6888', 1.28));
+  const key = new T.DirectionalLight('#ffe1c0', 2.05);
   key.position.set(2, 7, 4);
   scene.add(key);
   const blue = new T.PointLight('#15cfff', 44, 10);
@@ -173,6 +174,28 @@ export function room(scene: T.Scene, mobile: boolean) {
       for (let j = 0; j < 10; j++)
         box(bay, silver, s * (1.65 + j * 0.1), 5.85, -8.12, 0.046, 0.34, 0.08, 0, 0, 0.3);
     }
+    for (const side of [-1, 1]) {
+      const x = side * 2.91;
+      box(bay, dark, x, 2.1, -7.09, 0.58, 4.2, 0.65);
+      box(bay, iron, x, 2.12, -6.75, 0.49, 4.02, 0.06);
+      for (let k = 0; k < 14; k++) {
+        box(bay, dark, x, 0.34 + k * 0.265, -6.69, 0.41, 0.19, 0.08);
+        box(
+          bay,
+          k % 3 === 0 ? accent : lit('#ffae61'),
+          x + 0.12,
+          0.36 + k * 0.265,
+          -6.635,
+          0.045,
+          0.024,
+          0.02
+        );
+        box(bay, silver, x - 0.056, 0.36 + k * 0.265, -6.635, 0.17, 0.02, 0.02);
+      }
+      box(bay, accent, x, 4.23, -7.04, 0.49, 0.064, 0.58);
+      box(bay, dark, side * 1.2, 5.85, -5.5, 0.54, 0.45, 3);
+      box(bay, lit('#ffb77b'), side * 1.2, 5.61, -5.5, 0.08, 0.02, 2.3);
+    }
     const z = -6.78;
     const w = i === 0 ? 5.45 : 4.18,
       h = w / 2,
@@ -236,26 +259,40 @@ export function room(scene: T.Scene, mobile: boolean) {
   const globe = new T.Group();
   globe.position.y = 1.54;
   scene.add(globe);
-  const shell = new T.Mesh(
-    new T.IcosahedronGeometry(0.72, 2),
+  const core = planet(0.68, true);
+  globe.add(core.body);
+  const beam = new T.Mesh(
+    new T.CylinderGeometry(0.9, 0.5, 1.04, 48, 1, true),
     new T.MeshBasicMaterial({
-      color: 0x34ddff,
-      wireframe: true,
+      color: 0x25dfff,
       transparent: true,
-      opacity: 0.43,
+      opacity: 0.065,
+      depthWrite: false,
       blending: T.AdditiveBlending
     })
   );
-  globe.add(shell);
-  const nodes = new T.Points(
-    new T.IcosahedronGeometry(0.726, 2),
-    new T.PointsMaterial({ color: 0xb3fdff, size: 0.028 })
-  );
-  globe.add(nodes);
-  for (let i = 0; i < 3; i++) {
-    const orbit = new T.Mesh(new T.TorusGeometry(0.85 + i * 0.08, 0.007, 5, 80), i === 1 ? white : cyan);
-    orbit.rotation.set(1.12, i * 0.6, 0.4);
-    globe.add(orbit);
+  beam.position.y = 1.07;
+  scene.add(beam);
+  const beaconLights: T.Mesh<T.TorusGeometry, T.MeshBasicMaterial>[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8;
+    const arc = new T.Mesh(
+      new T.TorusGeometry(1.31, 0.036, 6, 36, 0.67),
+      new T.MeshBasicMaterial({ color: 0x264662 })
+    );
+    arc.rotation.set(-Math.PI / 2, 0, a + 0.06);
+    arc.position.y = 0.42;
+    scene.add(arc);
+    beaconLights.push(arc);
+  }
+  // Service panels and copper conduits around the projection plinth.
+  for (let i = 0; i < 32; i++) {
+    const arm = new T.Group();
+    arm.rotation.y = (i * tau) / 32;
+    box(arm, iron, 0, 0.145, 1.47, 0.22, 0.18, 0.12);
+    box(arm, i % 4 === 0 ? lit('#ff863d') : silver, 0, 0.145, 1.54, 0.12, 0.035, 0.013);
+    box(arm, iron, 0, 0.49, 0.99, 0.14, 0.065, 0.32);
+    box(arm, white, 0, 0.535, 1.03, 0.028, 0.01, 0.08);
   }
   const dust = new T.BufferGeometry();
   const coords = [];
@@ -279,6 +316,16 @@ export function room(scene: T.Scene, mobile: boolean) {
   return {
     screens,
     globe,
+    update(t: number) {
+      core.sphere.rotation.y = t * 0.26;
+      globe.rotation.z = 0.12 * Math.sin(t * 0.45);
+      globe.position.y = 1.52 + Math.sin(t * 1.15) * 0.045;
+    },
+    mark(visited: Set<string>) {
+      beaconLights.forEach((mesh, i) =>
+        mesh.material.color.set(visited.has(stations[i].id) ? 0xff954e : 0x264662)
+      );
+    },
     dispose() {
       floor.dispose();
       glowMap.dispose();

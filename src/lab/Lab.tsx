@@ -1,3 +1,8 @@
+import { Arrival, AudioButton } from './Arrival';
+import { sound, chime } from './audio';
+import type { Report } from './flight';
+import { Rocket, Pause, Play } from 'lucide-react';
+import './odyssey.css';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -23,7 +28,59 @@ export function Lab({ paused, open, search, visited }: Props) {
   const [focus, setFocus] = useState(0);
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<'loading' | 'live' | 'fallback'>('loading');
-  const blocked = paused || menu;
+  const [boarding, setBoarding] = useState(!location.hash);
+  const [leaving, setLeaving] = useState(false);
+  const [audio, setAudio] = useState(false);
+  const [mode, setMode] = useState<'lab' | 'brief' | 'flying' | 'pause' | 'finish'>('lab');
+  const [report, setReport] = useState<Report>({ passed: 0, hits: 0, total: 8, complete: false });
+  const [advanced, setAdvanced] = useState(false);
+  const [best, setBest] = useState([0, 0]);
+  const blocked = paused || menu || (boarding && !leaving) || (mode !== 'lab' && mode !== 'flying');
+  function toggle() {
+    sound(!audio);
+    setAudio(!audio);
+  }
+  function launch() {
+    if (leaving) return;
+    chime(0, true);
+    setLeaving(true);
+    window.setTimeout(
+      () => {
+        setBoarding(false);
+        setLeaving(false);
+      },
+      matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 720
+    );
+  }
+  function fly(hard: boolean) {
+    setAdvanced(hard);
+    setReport({ passed: 0, hits: 0, total: hard ? 12 : 8, complete: false });
+    chime(2, true);
+    engine.current?.fly(hard, (r) => {
+      setReport(r);
+      if (r.complete) {
+        setMode('finish');
+        setBest((previous) => previous.map((n, i) => (i === Number(hard) ? Math.max(n, r.hits) : n)));
+        chime(3, true);
+      }
+    });
+    setMode('flying');
+  }
+  function land() {
+    engine.current?.land();
+    setMode('lab');
+  }
+  useEffect(() => {
+    engine.current?.mark(visited);
+  }, [visited, status]);
+  useEffect(() => {
+    if (paused && mode === 'flying') setMode('pause');
+    const hide = () => {
+      if (document.hidden && mode === 'flying') setMode('pause');
+    };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, [mode, paused]);
   const blockRef = useRef(blocked);
   useEffect(() => {
     let alive = true;
@@ -54,11 +111,22 @@ export function Lab({ paused, open, search, visited }: Props) {
   }, [blocked]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenu(false);
+      if (paused) return;
+      if (e.key === 'Escape') {
+        if (mode === 'flying') setMode('pause');
+        else if (mode === 'pause') setMode('flying');
+        else if (mode !== 'lab') land();
+        else setMenu(false);
+      }
+      if (e.code === 'Space' && document.activeElement === ref.current) {
+        e.preventDefault();
+        if (mode === 'flying') setMode('pause');
+        else if (mode === 'pause') setMode('flying');
+      }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, []);
+  }, [mode, paused]);
   const show = menu || status === 'fallback';
   return (
     <main className="lab" inert={paused}>
@@ -67,113 +135,210 @@ export function Lab({ paused, open, search, visited }: Props) {
         tabIndex={0}
         aria-label="First-person lab. Drag to look, WASD to walk, scroll to cycle through screens, Enter to open."
       />
-      <header className="flight-top">
-        <button
-          className="lab-brand"
-          onClick={() => engine.current?.home()}
-          aria-label="Return to starting point"
-        >
-          <span>DH</span>
-          <div>
-            Dasmat Hansda<small>ORBITAL LAB &nbsp; / &nbsp; 01</small>
-          </div>
-        </button>
-        <div className="visited">
-          {visited.size === 8 ? 'All stations explored' : visited.size + ' / 8 explored'}
-          <div>
-            {stations.map((s) => (
-              <i key={s.id} className={visited.has(s.id) ? 'found' : ''} />
-            ))}
-          </div>
-        </div>
-        <button aria-label="Reset view" title="Reset view" onClick={() => engine.current?.home()}>
-          <RotateCcw size={17} />
-        </button>
-        <button aria-label="Search" title="Search (Ctrl K)" onClick={search}>
-          <Search size={18} />
-        </button>
-        <button className="index-btn" onClick={() => setMenu((v) => !v)}>
-          <LayoutGrid size={17} /> Stations
-        </button>
-      </header>
-      {status === 'loading' && <div className="boot">Initializing lab…</div>}
-      {!show && status === 'live' && (
-        <>
-          <div className="reticle" aria-hidden="true" />
-          <div className="touch-pad">
-            {['w', 'a', 's', 'd'].map((k, i) => {
-              const Icon = [ChevronUp, ChevronLeft, ChevronDown, ChevronRight][i];
-              return (
-                <button
-                  key={k}
-                  aria-label={['Walk forward', 'Move left', 'Walk backward', 'Move right'][i]}
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    engine.current?.move(k, true);
-                  }}
-                  onLostPointerCapture={() => engine.current?.move(k, false)}
-                >
-                  <Icon size={18} />
-                </button>
-              );
-            })}
-          </div>
-          <footer className="flight-bottom">
-            <div className="instructions">
-              <span>W A S D</span> Walk <span>Drag</span> Look
-            </div>
-            <div className="control-bar">
-              <button aria-label="Previous station" onClick={() => engine.current?.travel(focus - 1)}>
-                <ArrowLeft size={19} />
-              </button>
-              <button className="enter" onClick={() => open(focus)}>
-                <Scan size={19} />
-                {stations[focus].name}
-                <small>↵</small>
-              </button>
-              <button aria-label="Next station" onClick={() => engine.current?.travel(focus + 1)}>
-                <ArrowRight size={19} />
-              </button>
-            </div>
-            <div className="instructions">
-              Scroll to tour <span>Click</span> Open
-            </div>
-          </footer>
-        </>
+      {boarding && (
+        <Arrival
+          on={audio}
+          toggle={toggle}
+          launch={launch}
+          leaving={leaving}
+          quick={() => {
+            setBoarding(false);
+            open(0);
+          }}
+        />
       )}
-      {show && (
-        <section className="directory">
-          <header>
-            <h1>Lab stations</h1>
+      {mode === 'lab' ? (
+        <div inert={boarding}>
+          <header className="flight-top">
+            <button
+              className="lab-brand"
+              onClick={() => {
+                engine.current?.home();
+                setBoarding(true);
+                setMenu(false);
+              }}
+              aria-label="Title screen"
+            >
+              <span>DH</span>
+              <div>
+                Dasmat Hansda<small>ORBITAL LAB &nbsp; / &nbsp; 02</small>
+              </div>
+            </button>
+            <div className="visited">
+              {visited.size === 8 ? 'All stations explored' : visited.size + ' / 8 explored'}
+              <div>
+                {stations.map((s) => (
+                  <i key={s.id} className={visited.has(s.id) ? 'found' : ''} />
+                ))}
+              </div>
+            </div>
+            <AudioButton on={audio} toggle={toggle} />
             {status === 'live' && (
-              <button aria-label="Close stations" onClick={() => setMenu(false)}>
-                <X />
-              </button>
-            )}
-          </header>
-          <p>
-            {status === 'fallback'
-              ? '3D is unavailable on this device. All eight stations are accessible here.'
-              : 'Open a screen or return to the lab to explore on foot.'}
-          </p>
-          <div>
-            {stations.map((s, i) => (
               <button
-                key={s.id}
+                className="launch-flight"
+                aria-label="Flight deck"
                 onClick={() => {
                   setMenu(false);
-                  engine.current?.travel(i);
-                  open(i);
+                  setMode('brief');
                 }}
               >
-                <small style={{ color: s.color }}>
-                  0{i + 1} {visited.has(s.id) ? ' / VISITED' : ''}
-                </small>
-                {s.name}
+                <Rocket size={17} />
+                <span>{visited.size === 8 ? 'Eclipse unlocked' : 'Flight deck'}</span>
               </button>
-            ))}
-          </div>
-        </section>
+            )}
+            <button aria-label="Reset view" title="Reset view" onClick={() => engine.current?.home()}>
+              <RotateCcw size={17} />
+            </button>
+            <button aria-label="Search" title="Search (Ctrl K)" onClick={search}>
+              <Search size={18} />
+            </button>
+            <button className="index-btn" onClick={() => setMenu((v) => !v)}>
+              <LayoutGrid size={17} /> Stations
+            </button>
+          </header>
+          {status === 'loading' && <div className="boot">Initializing lab…</div>}
+          {!show && status === 'live' && (
+            <>
+              {visited.size === 8 && (
+                <button className="unlocked" onClick={() => setMode('brief')}>
+                  All stations explored · Fly Eclipse ↗
+                </button>
+              )}
+              <div className="reticle" aria-hidden="true" />
+              <div className="touch-pad">
+                {['w', 'a', 's', 'd'].map((k, i) => {
+                  const Icon = [ChevronUp, ChevronLeft, ChevronDown, ChevronRight][i];
+                  return (
+                    <button
+                      key={k}
+                      aria-label={['Walk forward', 'Move left', 'Walk backward', 'Move right'][i]}
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        engine.current?.move(k, true);
+                      }}
+                      onLostPointerCapture={() => engine.current?.move(k, false)}
+                    >
+                      <Icon size={18} />
+                    </button>
+                  );
+                })}
+              </div>
+              <footer className="flight-bottom">
+                <div className="instructions">
+                  <span>W A S D</span> Walk <span>Drag</span> Look
+                </div>
+                <div className="control-bar">
+                  <button aria-label="Previous station" onClick={() => engine.current?.travel(focus - 1)}>
+                    <ArrowLeft size={19} />
+                  </button>
+                  <button className="enter" onClick={() => open(focus)}>
+                    <Scan size={19} />
+                    {stations[focus].name}
+                    <small>↵</small>
+                  </button>
+                  <button aria-label="Next station" onClick={() => engine.current?.travel(focus + 1)}>
+                    <ArrowRight size={19} />
+                  </button>
+                </div>
+                <div className="instructions">
+                  Scroll to tour <span>Click</span> Open
+                </div>
+              </footer>
+            </>
+          )}
+          {show && (
+            <section className="directory">
+              <header>
+                <h1>Lab stations</h1>
+                {status === 'live' && (
+                  <button aria-label="Close stations" onClick={() => setMenu(false)}>
+                    <X />
+                  </button>
+                )}
+              </header>
+              <p>
+                {status === 'fallback'
+                  ? '3D is unavailable on this device. All eight stations are accessible here.'
+                  : 'Open a screen or return to the lab to explore on foot.'}
+              </p>
+              <div>
+                {stations.map((s, i) => (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      setMenu(false);
+                      engine.current?.travel(i);
+                      open(i);
+                    }}
+                  >
+                    <small style={{ color: s.color }}>
+                      0{i + 1} {visited.has(s.id) ? ' / VISITED' : ''}
+                    </small>
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      ) : (
+        <>
+          {mode === 'flying' ? (
+            <div className="cockpit">
+              <strong>
+                {advanced ? 'ECLIPSE' : 'ORBIT'} / {report.passed} of {report.total}
+              </strong>
+              <span>{report.hits} hits</span>
+              <button aria-label="Pause flight" onClick={() => setMode('pause')}>
+                <Pause size={17} />
+              </button>
+              <progress max={report.total} value={report.passed} />
+            </div>
+          ) : (
+            <section className="sortie">
+              <div className="flight-label">
+                <i /> Flight deck / {mode === 'brief' ? '01' : advanced ? '02' : '01'}
+              </div>
+              <h2>
+                {mode === 'pause'
+                  ? 'Flight paused'
+                  : mode === 'finish'
+                    ? report.hits === report.total
+                      ? 'Perfect run'
+                      : 'Flight complete'
+                    : 'Orbital run'}
+              </h2>
+              {mode === 'brief' ? (
+                <p>
+                  Guide the ship through eight glowing gates. Aim for the bracketed circle. It turns green
+                  when you’re lined up. Steer with WASD, your mouse or a finger. Space pauses the run.
+                </p>
+              ) : (
+                <p>
+                  {report.hits} gates cleared out of {report.passed}.{' '}
+                  {mode === 'finish' && 'Session best: ' + best[Number(advanced)] + ' / ' + report.total}
+                </p>
+              )}
+              {mode === 'pause' ? (
+                <button className="launch" onClick={() => setMode('flying')}>
+                  <Play size={15} /> Resume
+                </button>
+              ) : (
+                <>
+                  <button className="launch" onClick={() => fly(false)}>
+                    {mode === 'finish' ? 'Retry orbit' : 'Launch orbit'} <Rocket size={17} />
+                  </button>
+                  {visited.size === 8 ? (
+                    <button onClick={() => fly(true)}>Launch Eclipse · 12 gates</button>
+                  ) : (
+                    <small>Explore all eight stations to unlock Eclipse. {visited.size} / 8 visited.</small>
+                  )}
+                </>
+              )}
+              <button onClick={land}>Return to lab</button>
+            </section>
+          )}
+        </>
       )}
     </main>
   );

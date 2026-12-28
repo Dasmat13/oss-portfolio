@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { UPSTREAM_HIGHLIGHTS } from '../data/portfolioData';
+import { ALL_PULL_REQUESTS, UPSTREAM_HIGHLIGHTS, type PullRequest } from '../data/portfolioData';
 
-export const UpstreamHighlights: FC = () => {
+export const UpstreamHighlights: FC<{ open: (pr: PullRequest) => void }> = ({ open }) => {
   return (
     <section id="highlights" className="page-section">
       <div className="section-header">
@@ -15,7 +15,7 @@ export const UpstreamHighlights: FC = () => {
       </div>
 
       <div className="highlights-list">
-        {UPSTREAM_HIGHLIGHTS.map(item => (
+        {UPSTREAM_HIGHLIGHTS.map((item) => (
           <div key={item.repo} className="highlight-row">
             <div className="highlight-top">
               <div className="highlight-title-group">
@@ -28,18 +28,25 @@ export const UpstreamHighlights: FC = () => {
             <p className="highlight-summary">{item.summary}</p>
 
             <div className="highlight-prs">
-              {item.prs.map(pr => (
-                <a
-                  key={pr.url}
-                  href={pr.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="highlight-pr-link"
-                >
-                  <span>{pr.label}</span>
-                  <ExternalLink size={10} />
-                </a>
-              ))}
+              {item.prs.map((link) => {
+                const pr = ALL_PULL_REQUESTS.find((p) => p.url === link.url);
+                return pr ? (
+                  <button key={link.url} className="highlight-pr-link" onClick={() => open(pr)}>
+                    {link.label}
+                  </button>
+                ) : (
+                  <a
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="highlight-pr-link"
+                  >
+                    {link.label}
+                    <ExternalLink size={10} />
+                  </a>
+                );
+              })}
             </div>
           </div>
         ))}

@@ -1,6 +1,10 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { stack } from './stack';
 import { stations } from './stations';
+import artwork from './art/panels.webp';
+
+const atlas = new Image();
+atlas.src = artwork;
 
 export function screenTexture(index: number) {
   const station = stations[index];
@@ -18,52 +22,51 @@ export function screenTexture(index: number) {
     return image;
   });
   function paint() {
-    ctx.clearRect(0, 0, 1024, 512);
-    const fill = ctx.createLinearGradient(0, 0, 1024, 512);
-    fill.addColorStop(0, '#091c36');
-    fill.addColorStop(1, '#030715');
-    ctx.fillStyle = fill;
+    if (atlas.naturalWidth) {
+      const w = atlas.naturalWidth / 2,
+        h = atlas.naturalHeight / 4;
+      ctx.drawImage(atlas, (index % 2) * w + 3, Math.floor(index / 2) * h + 3, w - 6, h - 6, 0, 0, 1024, 512);
+    }
+    const shade = ctx.createLinearGradient(0, 0, 830, 0);
+    shade.addColorStop(0, '#030910fa');
+    shade.addColorStop(0.58, '#030910ca');
+    shade.addColorStop(1, '#02040a00');
+    ctx.fillStyle = shade;
     ctx.fillRect(0, 0, 1024, 512);
-    ctx.fillStyle = color + '13';
-    for (let i = 0; i < 1024; i += 32) for (let j = 0; j < 512; j += 32) ctx.fillRect(i, j, 2, 2);
     ctx.fillStyle = color;
-    ctx.fillRect(0, 0, 1024, 7);
-    ctx.fillRect(0, 505, 1024, 7);
-    ctx.fillRect(35, 35, 12, 12);
-    ctx.font = '600 24px "Chakra Petch", sans-serif';
-    ctx.fillText('LAB  /  0' + (index + 1), 65, 51);
-    ctx.fillText('ONLINE', 885, 51);
-    ctx.fillStyle = color + '60';
-    ctx.fillRect(34, 72, 956, 2);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f6fbff';
-    let size = index === 0 ? 98 : 88;
+    for (let i = 0; i < 5; i++) ctx.fillRect(48 + i * 10, 52, 5, 21);
+    ctx.font = '600 28px "Chakra Petch",sans-serif';
+    ctx.fillText('STATION   /   0' + (index + 1), 121, 73);
     const title = index === 0 ? station.stat : station.name;
+    let size = 106;
     do {
-      ctx.font = '700 ' + size-- + 'px "Orbitron Variable",sans-serif';
-    } while (ctx.measureText(title).width > 945);
-    ctx.fillText(title, 512, 200);
+      ctx.font = '750 ' + size-- + 'px "Inter Variable",sans-serif';
+    } while (ctx.measureText(title).width > 645);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(title, 42, 207);
     ctx.fillStyle = color;
-    ctx.font = '600 42px "Chakra Petch",sans-serif';
-    ctx.fillText(index === 0 ? 'Go  /  Kubernetes  /  Cloud Native' : station.stat, 512, 270);
+    ctx.font = '600 38px "Chakra Petch",sans-serif';
+    ctx.fillText(index === 0 ? 'Go  /  Kubernetes' : station.stat, 49, 272);
     images.forEach((img, i) => {
-      const x = 390 + i * 122;
-      ctx.fillStyle = '#e2f4ff';
+      const x = 48 + i * 90;
+      ctx.fillStyle = '#eef6ff';
       ctx.beginPath();
-      ctx.roundRect(x - 45, 308, 90, 90, 18);
+      ctx.roundRect(x, 310, 67, 67, 14);
       ctx.fill();
-      if (img.naturalWidth) ctx.drawImage(img, x - 35, 318, 70, 70);
+      if (img.naturalWidth) ctx.drawImage(img, x + 9, 319, 49, 49);
     });
-    ctx.font = '600 29px "Chakra Petch",sans-serif';
-    ctx.fillStyle = '#e4f8ff';
-    ctx.fillText('OPEN ' + station.name.toUpperCase() + '   >>', 512, 469);
-    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f7faff';
+    ctx.font = '600 25px "Chakra Petch",sans-serif';
+    ctx.fillText('ACCESS   //   ' + station.name.toUpperCase(), 48, 459);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 505, 405, 7);
     texture.needsUpdate = true;
   }
   paint();
   Promise.allSettled([
+    atlas.decode(),
     ...images.map((img) => img.decode()),
-    document.fonts.load('700 40px "Orbitron Variable"'),
+    document.fonts.load('750 80px "Inter Variable"'),
     document.fonts.load('600 32px "Chakra Petch"')
   ]).then(paint);
   return texture;

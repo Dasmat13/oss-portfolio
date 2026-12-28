@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lab } from './lab/Lab';
 import { stations } from './lab/stations';
-import { stack } from './lab/stack';
+import { Banner, CaseFiles, Library } from './lab/Exhibits';
 import { PROFILE } from './data/portfolioData';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import './lab/lab.css';
@@ -152,8 +152,14 @@ export default function App() {
               ))}
             </nav>
             <div className="terminal-body" ref={reader} tabIndex={-1}>
+              {station !== 'archive' && <Banner id={station} />}
               {station === 'archive' && <IntroSection />}
-              {station === 'highlights' && <UpstreamHighlights />}
+              {station === 'highlights' && (
+                <>
+                  <CaseFiles open={openPr} />
+                  <UpstreamHighlights open={openPr} />
+                </>
+              )}
               {station === 'tools' && <ToolsSection />}
               {station === 'prs' && <PrExplorerSection onSelectPr={openPr} />}
               {station === 'all-prs' && <AllPrsPage onSelectPr={openPr} onBack={() => navigate('prs')} />}
@@ -166,14 +172,7 @@ export default function App() {
                   <p className="section-subtitle">
                     Languages, platforms and tools from my projects and open source work.
                   </p>
-                  <div className="logo-grid">
-                    {stack.map((item) => (
-                      <div key={item.name}>
-                        <img alt="" src={item.src} />
-                        {item.name}
-                      </div>
-                    ))}
-                  </div>
+                  <Library />
                 </>
               )}
               {station === 'contact' && (
