@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { stack } from './stack';
-import { FEATURED_PROJECTS, METRICS } from '../data/portfolioData';
+import { FEATURED_PROJECTS, METRICS, PROFILE } from '../data/portfolioData';
 import dawn from './art/dawn.webp';
 
 export function artwork(id: number) {
@@ -77,14 +77,36 @@ export function artwork(id: number) {
       )
     );
   } else if (id === 4) {
-    const grad = g.createLinearGradient(0, 0, 1200, 2200);
-    grad.addColorStop(0, '#7441ee');
-    grad.addColorStop(1, '#eb6b65');
+    const grad = g.createLinearGradient(0, 0, 980, 2300);
+    grad.addColorStop(0, '#1c1840');
+    grad.addColorStop(0.47, '#6575ba');
+    grad.addColorStop(0.73, '#ff9f81');
+    grad.addColorStop(1, '#272241');
     g.fillStyle = grad;
     g.fillRect(0, 0, 1200, 2300);
-    text('✉', 355, 950, 610);
-    text('Contact', 150, 1370, 210);
-    rect(300, 2160, 600, 30, 'white', 20);
+    rect(414, 42, 372, 92, '#070818', 50);
+    const now = new Date(),
+      timeZone = 'Asia/Kolkata';
+    g.textAlign = 'center';
+    text(
+      now.toLocaleDateString('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' }),
+      600,
+      346,
+      85
+    );
+    text(
+      now.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }),
+      600,
+      680,
+      342,
+      'white',
+      'Arial'
+    );
+    text(PROFILE.location, 600, 814, 69);
+    rect(65, 1080, 1070, 452, '#141726bb', 82);
+    text('✉  Contact', 600, 1286, 154, 'white', 'Arial');
+    text('@' + PROFILE.handle, 600, 1435, 81, '#ffe9cc');
+    rect(350, 2212, 500, 23, 'white', 20);
   } else if (id === 2) {
     rect(0, 0, 1200, 680, '#eee0c4');
     text('Project sketches', 58, 108, 65, '#262643', 'Georgia');

@@ -10,6 +10,8 @@ export function pilot(
   highlight: (index: number) => void
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(62, 1, 0.055, 120);
   camera.rotation.order = 'YXZ';
