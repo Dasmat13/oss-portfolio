@@ -2,9 +2,11 @@ import { lazy, Suspense, useCallback } from 'react';
 import type { Action, App } from './Desktop';
 import { playRecord } from './beats';
 import { Monitor } from 'lucide-react';
+const Voyage = lazy(() => import('./Voyage').then((m) => ({ default: m.Voyage })));
 const Desktop = lazy(() => import('./Desktop').then((m) => ({ default: m.Desktop })));
 import type { Reader } from './Chapters';
-import { Arrival, AudioButton } from './Arrival';
+import { AudioButton } from './Arrival';
+import { Expedition } from './Expedition';
 import { sound, chime } from './audio';
 import type { Report } from './flight';
 import { Rocket, Pause, Play } from 'lucide-react';
@@ -34,17 +36,19 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [focus, setFocus] = useState(0);
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<'loading' | 'live' | 'fallback'>('loading');
-  const [boarding, setBoarding] = useState(!location.hash);
-  const [loadLab, setLoadLab] = useState(!!location.hash);
+  const [boarding, setBoarding] = useState(true);
+  const [loadLab, setLoadLab] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [audio, setAudio] = useState(false);
   const [mode, setMode] = useState<'lab' | 'brief' | 'flying' | 'pause' | 'finish'>('lab');
   const [report, setReport] = useState<Report>({ passed: 0, hits: 0, total: 8, complete: false });
   const [advanced, setAdvanced] = useState(false);
   const [best, setBest] = useState([0, 0]);
+  const [voyage, setVoyage] = useState(false);
   const [app, setApp] = useState<App | null>(null);
   const [found, foundSet] = useState<number[]>([]);
-  const [theme, style] = useState(0);
+  const [solved, solve] = useState<number[]>([]);
+  const [theme, style] = useState(3);
   const [intro, setIntro] = useState(false);
   const [notice, say] = useState('');
   const stop = useRef<(() => void) | null>(null);
@@ -74,7 +78,8 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const act = useCallback(
     (a: Action) => {
       setMenu(false);
-      if (a === 'Badges') open(3);
+      if (a === 'Voyage') setVoyage(true);
+      else if (a === 'Badges') open(3);
       else if (a === 'Learning') open(5);
       else if (a === 'Snapshot') engine.current?.capture();
       else if (a === 'Record') record();
@@ -92,7 +97,12 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       );
   }, [found, notify]);
   const blocked =
-    paused || app !== null || menu || (boarding && !leaving) || (mode !== 'lab' && mode !== 'flying');
+    voyage ||
+    paused ||
+    app !== null ||
+    menu ||
+    (boarding && !leaving) ||
+    (mode !== 'lab' && mode !== 'flying');
   function toggle() {
     sound(!audio);
     setAudio(!audio);
@@ -139,19 +149,20 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     };
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
-  }, [mode, paused, app, intro]);
+  }, [mode, paused, app, intro, voyage]);
   useEffect(() => {
     if (!intro || boarding) return;
     if (status === 'fallback') {
       setIntro(false);
       return;
     }
+    if (status === 'live' && theme === 2) engine.current?.theme(2);
     if (status === 'live')
       engine.current?.enter(() => {
         setIntro(false);
         notify('Tap a monitor to explore · Collect five floating marks');
       });
-  }, [intro, boarding, status, notify]);
+  }, [intro, boarding, status, notify, theme]);
   const blockRef = useRef(blocked);
   useEffect(() => {
     if (!loadLab) return;
@@ -185,6 +196,10 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     const key = (e: KeyboardEvent) => {
       if (paused) return;
       if (e.key === 'Escape') {
+        if (voyage) {
+          setVoyage(false);
+          return;
+        }
         if (app) {
           setApp(null);
           return;
@@ -206,7 +221,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [mode, paused, app, intro]);
+  }, [mode, paused, app, intro, voyage]);
   const show = menu || status === 'fallback';
   return (
     <main className="lab" inert={paused}>
@@ -216,7 +231,13 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
         aria-label="First-person room. Drag to look, WASD to walk, scroll to cycle through screens, Enter to open."
       />
       {boarding && (
-        <Arrival
+        <Expedition
+          solved={solved}
+          earn={(id) => solve((prev) => (prev.includes(id) ? prev : [...prev, id]))}
+          unlock={() => {
+            style(2);
+            launch();
+          }}
           on={audio}
           toggle={toggle}
           launch={launch}
@@ -228,7 +249,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       )}
       {intro && !boarding && (
         <div className="approach">
-          <span>DH / STUDIO 13</span>
+          <span>Approaching Studio 13</span>
           <button
             onClick={() => {
               engine.current?.skip();
@@ -239,16 +260,23 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
           </button>
         </div>
       )}
+      {voyage && (
+        <Suspense fallback={<div className="boot">Setting sail…</div>}>
+          <Voyage paused={paused} open={open} exit={() => setVoyage(false)} />
+        </Suspense>
+      )}
       {app && (
         <Suspense fallback={<div className="boot">Starting DasmatOS…</div>}>
           <Desktop
+            islandReward={solved.length === 4}
             initial={app}
             found={found}
             open={open}
             theme={theme}
             setTheme={(i) => {
               style(i);
-              engine.current?.theme(i);
+              if (i === 3) engine.current?.clockMode();
+              else engine.current?.theme(i);
             }}
             record={record}
             playing={playing}
@@ -262,7 +290,10 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
         </Suspense>
       )}
       {mode === 'lab' ? (
-        <div inert={boarding || intro || !!app} style={{ visibility: intro || app ? 'hidden' : undefined }}>
+        <div
+          inert={boarding || intro || !!app || voyage}
+          style={{ visibility: intro || app || voyage ? 'hidden' : undefined }}
+        >
           <header className="flight-top">
             <button
               className="lab-brand"
@@ -271,11 +302,11 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                 setBoarding(true);
                 setMenu(false);
               }}
-              aria-label="Title screen"
+              aria-label="Return to sailing homepage"
             >
               <span>DH</span>
               <div>
-                Dasmat Hansda<small>NIGHT SHIFT &nbsp; / &nbsp; 02</small>
+                Dasmat Hansda<small>RETURN TO SEA</small>
               </div>
             </button>
             <div className="visited">
@@ -433,9 +464,18 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   >
                     IST auto
                   </button>
+                  <button onClick={() => act('Voyage')}>Set sail</button>
                   <button onClick={() => act('Snapshot')}>Photo</button>
                   <button onClick={() => act('Record')}>{playing ? 'Stop music' : 'Lo-fi'}</button>
-                  {['Arcade view', 'Turntable', 'Camera view', 'Laptop view'].map((name, i) => (
+                  {[
+                    'Arcade view',
+                    'Turntable',
+                    'Camera view',
+                    'Laptop view',
+                    'Coffee break',
+                    'Macro pad',
+                    'One Piece',
+                  ].map((name, i) => (
                     <button
                       key={name}
                       onClick={() => {

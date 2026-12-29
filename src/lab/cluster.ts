@@ -1,11 +1,8 @@
 import * as T from 'three';
 import steel from './art/steel.webp';
-import storm from './art/storm.webp';
 
 export async function cluster(canvas: HTMLCanvasElement) {
-  const sky = new Image();
-  sky.src = storm;
-  const [map] = await Promise.all([new T.TextureLoader().loadAsync(steel), sky.decode()]);
+  const map = await new T.TextureLoader().loadAsync(steel);
   map.colorSpace = T.SRGBColorSpace;
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = new T.Scene(),
@@ -62,8 +59,7 @@ export async function cluster(canvas: HTMLCanvasElement) {
     const dt = Math.max(0, Math.min(0.08, (now - last) / 1000));
     last = now;
     id = requestAnimationFrame(draw);
-    const page = canvas.parentElement!;
-    if (page.dataset.step !== '0' || page.classList.contains('still') || page.closest('[inert]')) return;
+    if (document.hidden || canvas.closest('[inert]')) return;
     t += dt;
     const w = canvas.clientWidth;
     if (!w) return;

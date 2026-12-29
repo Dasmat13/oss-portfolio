@@ -25,6 +25,7 @@ import {
   ALL_PULL_REQUESTS,
 } from '../data/portfolioData';
 import { stack } from './stack';
+import sunset from './art/voyage.webp';
 import city from './art/city.webp';
 import dawn from './art/morning.webp';
 import space from './art/nebula.webp';
@@ -44,8 +45,9 @@ const apps = {
   Studio: Palette,
 };
 export type App = keyof typeof apps;
-export type Action = App | 'Record' | 'Snapshot' | 'Badges' | 'Learning';
+export type Action = App | 'Voyage' | 'Record' | 'Snapshot' | 'Badges' | 'Learning';
 type Props = {
+  islandReward:boolean;
   initial: App;
   exit: () => void;
   open: (n: number) => void;
@@ -430,8 +432,9 @@ export function Desktop(p: Props) {
             <small>STUDIO / APPEARANCE</small>
             <h2>Make it yours</h2>
             <p>
-              Collect the five floating technology marks around the room to unlock the Aurora theme. Look near
-              the screens and shelves.
+              {p.islandReward
+                ? "You solved all four island challenges. Aurora is unlocked for this visit."
+                : "Solve all four island challenges or collect the five technology marks near the screens and shelves to unlock Aurora."}
             </p>
             <div className="os-tokens">
               {tokens.map((id, i) => (
@@ -441,11 +444,11 @@ export function Desktop(p: Props) {
                 </span>
               ))}
             </div>
-            {['Night', 'Sunrise', 'Aurora'].map((name, i) => (
+            {['Night', 'Sunrise', 'Aurora', 'Voyage'].map((name, i) => (
               <button
                 key={name}
                 aria-pressed={p.theme === i}
-                disabled={i === 2 && !rare && p.found.length < 5 && p.theme !== 2}
+                disabled={i === 2 && !p.islandReward && !rare && p.found.length < 5 && p.theme !== 2}
                 onClick={() => p.setTheme(i)}
               >
                 {name}
@@ -469,7 +472,7 @@ export function Desktop(p: Props) {
     <div
       className="dasmat"
       style={{
-        backgroundImage: 'linear-gradient(#12122e44,#0d112891),url(' + [city, dawn, space][p.theme] + ')',
+        backgroundImage: 'linear-gradient(#12122e44,#0d112891),url(' + [city, dawn, space, sunset][p.theme] + ')',
       }}
     >
       <header>

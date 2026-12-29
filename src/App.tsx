@@ -133,16 +133,16 @@ export default function App() {
           }}
           inert={!!selected || palette}
         >
-          <section className="terminal" role="dialog" aria-modal="true" aria-label="Portfolio terminal">
+          <section className="terminal" role="dialog" aria-modal="true" aria-label="Portfolio">
             <header>
               <button onClick={() => navigate('')}>
                 <ArrowLeft size={17} /> Back
               </button>
-              <strong>DH / TERMINAL</strong>
+              <strong>Dasmat Hansda　/　Portfolio</strong>
               <button aria-label="Search portfolio" onClick={search}>
                 <Search size={18} />
               </button>
-              <button aria-label="Close terminal" onClick={() => navigate('')}>
+              <button aria-label="Close portfolio" onClick={() => navigate('')}>
                 <X size={20} />
               </button>
             </header>

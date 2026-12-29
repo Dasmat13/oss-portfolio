@@ -174,16 +174,6 @@
   border-radius: 10px;
   overflow: hidden;
 }
-.station-banner i {
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 100%;
-  aspect-ratio: 2;
-  z-index: -2;
-  background: url(./art/panels.webp);
-  background-size: 200% 400%;
-}
 .station-banner:before {
   position: absolute;
   inset: 0;

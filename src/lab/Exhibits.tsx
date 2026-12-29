@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ALL_PULL_REQUESTS, type PullRequest } from '../data/portfolioData';
 import { stack } from './stack';
@@ -11,7 +11,7 @@ const cases = [
     number: 140999,
     problem: 'Two pods had the same start time. Which one should the scheduler treat as more important?',
     outcome:
-      'I made the comparison deterministic so the same inputs produce the same ordering. This shipped in Kubernetes v1.38.'
+      'I made the comparison deterministic so the same inputs produce the same ordering. This shipped in Kubernetes v1.38.',
   },
   {
     title: 'Reviewing',
@@ -19,7 +19,7 @@ const cases = [
     number: 13802,
     problem: 'How does a networking change get routed to the right reviewers?',
     outcome:
-      'I joined the Cilium plugin reviewer list in Kubespray. The OWNERS file lets Prow route relevant pull requests to me.'
+      'I joined the Cilium plugin reviewer list in Kubespray. The OWNERS file lets Prow route relevant pull requests to me.',
   },
   {
     title: 'Reliability',
@@ -27,8 +27,8 @@ const cases = [
     number: 7719,
     problem: 'What happens when GitHub rate-limits a webhook update?',
     outcome:
-      'Five methods waited for the limit to reset without retrying the operation. I connected them to Minder’s retry logic.'
-  }
+      'Five methods waited for the limit to reset without retrying the operation. I connected them to Minder’s retry logic.',
+  },
 ];
 
 export function CaseFiles({ open }: { open: (pr: PullRequest) => void }) {
@@ -63,7 +63,7 @@ const groups = [
   { label: 'Cloud & infrastructure', ids: [0, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 23, 30, 31] },
   { label: 'Languages', ids: [1, 4, 5, 22, 24, 26] },
   { label: 'Web & data', ids: [15, 16, 17, 18, 19, 25, 28, 29] },
-  { label: 'Delivery', ids: [3, 20, 21, 27] }
+  { label: 'Delivery', ids: [3, 20, 21, 27] },
 ];
 export function Library() {
   const [filter, setFilter] = useState('All');
@@ -90,20 +90,40 @@ export function Library() {
     </>
   );
 }
+function Cluster() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let dead = false,
+      dispose: (() => void) | undefined;
+    const canvas = ref.current!;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    import('./cluster')
+      .then(async ({ cluster }) => {
+        if (dead || !canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
+        dispose = await cluster(canvas);
+        if (dead) dispose();
+      })
+      .catch(() => {
+        /* The banner remains readable without WebGL. */
+      });
+    return () => {
+      dead = true;
+      dispose?.();
+    };
+  }, []);
+  return <canvas ref={ref} aria-label="Rotating server cluster" />;
+}
 export function Banner({ id }: { id: string }) {
   const index = stations.findIndex((s) => s.id === id);
   if (index < 0) return null;
   const station = stations[index];
   return (
     <div className="station-banner">
-      <i
-        aria-hidden="true"
-        style={{ backgroundPosition: (index % 2) * 100 + '% ' + (Math.floor(index / 2) * 100) / 3 + '%' }}
-      />
-      <span style={{ color: station.color }}>
-        STATION 0{index + 1} &nbsp; / &nbsp; {station.name.toUpperCase()}
+      <span>
+        0{index + 1} / 08　·　{station.name}
       </span>
       <strong>{station.stat}</strong>
+      {id === 'stack' && <Cluster />}
     </div>
   );
 }

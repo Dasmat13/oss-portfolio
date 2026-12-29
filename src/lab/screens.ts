@@ -2,7 +2,7 @@ import * as T from 'three';
 import { stack } from './stack';
 import { FEATURED_PROJECTS, METRICS, PROFILE } from '../data/portfolioData';
 import projects from './art/projects.webp';
-import dawn from './art/dawn.webp';
+import sunset from './art/voyage.webp';
 
 export function artwork(id: number) {
   const c = document.createElement('canvas');
@@ -36,22 +36,22 @@ export function artwork(id: number) {
     const bg = new Image();
     bg.onload = () => {
       g.drawImage(bg, 0, 0, 1200, 680);
-      rect(0, 0, 1200, 680, '#0e133752');
+      rect(0, 0, 1200, 680, '#21113269');
       rect(0, 0, 1200, 43, '#0a0b1ea1');
       text('◈   Activities       Workspace  01', 24, 29, 19);
       text('IND   •   100%', 1000, 29, 19);
-      text('DASMAT  /  13', 64, 203, 26, '#ffca9b');
-      text('Dasmat Hansda', 58, 313, 92, 'white', 'Arial');
-      text('Cloud Native  +  Go Systems Engineer', 64, 378, 30);
+      text('OPEN SOURCE   •   GO   •   KUBERNETES', 64, 203, 26, '#ffca9b');
+      text('Dasmat Hansda', 58, 313, 104, '#fff5df', 'Georgia');
+      text('Cloud Native  +  Systems Engineering', 64, 378, 30);
       rect(225, 553, 750, 102, '#101020af', 28);
       [0, 1, 2, 4, 5, 6, 8, 12, 20].forEach((n, i) => icon(n, 245 + i * 81, 573, 62));
       t.needsUpdate = true;
     };
-    bg.src = dawn;
+    bg.src = sunset;
   } else if (id === 1) {
     rect(0, 0, 1200, 90, '#27273b');
     ['#ff7165', '#ffcb67', '#41e599'].forEach((col, i) => rect(35 + i * 54, 30, 32, 32, col, 18));
-    text('dasmat@nightshift  ~/go', 330, 58, 38);
+    text('dasmat@voyage  ~/go', 330, 58, 38);
     const lines = [
       '$ kubectl whystuck demo',
       '',
@@ -74,7 +74,7 @@ export function artwork(id: number) {
         54,
         190 + i * 70,
         52,
-        s.startsWith('$') || i === 13 ? '#63f4cf' : i === 6 ? '#ff9a66' : '#c3c5ff'
+        s.startsWith('$') || i === 13 ? '#ffdc94' : i === 6 ? '#ff9a66' : '#c3c5ff'
       )
     );
   } else if (id === 4) {
