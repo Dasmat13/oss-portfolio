@@ -1,3 +1,4 @@
+import { latte, deskPrint, keyLight, padScreen } from './workbench';
 import type { Action } from './Desktop';
 import { stack } from './stack';
 import { tokens } from './studio';
@@ -313,6 +314,19 @@ export function room(scene: T.Scene, reduced: boolean) {
   box(scene, ink, 0.84, 0.884, -1.7, 0.21, 0.048, 0.21);
   box(scene, textile('#191925'), 0, 0.87, -1.658, 1.43, 0.016, 0.615, 0.008);
   box(scene, ink, -0.15, 0.897, -1.646, 0.912, 0.05, 0.348, 0.018);
+  const backlight = keyLight();
+  place(scene, plane, backlight, -0.15, 0.923, -1.646, 0.893, 0.324, 1).rotation.x = -Math.PI / 2;
+  place(
+    scene,
+    plane,
+    new T.MeshBasicMaterial({ map: deskPrint(), transparent: true, depthWrite: false }),
+    0,
+    0.8782,
+    -1.658,
+    1.42,
+    0.608,
+    1
+  ).rotation.x = -Math.PI / 2;
   const cap = new RoundedBoxGeometry(0.053, 0.036, 0.052, 1, 0.007);
   for (let i = 0; i < 80; i++) {
     if (i >= 69 && i <= 74) continue;
@@ -341,7 +355,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     1
   ).rotation.x = -Math.PI / 2;
   box(scene, alloy, -0.15, 0.884, -1.646, 0.92, 0.019, 0.353, 0.009);
-  box(scene, violet, -0.15, 0.896, -1.471, 0.859, 0.002, 0.002);
+  box(scene, backlight, -0.15, 0.896, -1.469, 0.859, 0.004, 0.002);
   for (const side of [-1, 1]) box(scene, 0x595669, 0, 0.879, -1.658 + side * 0.295, 1.382, 0.001, 0.002);
   place(scene, ball, ink, 0.484, 0.89, -1.637, 0.089, 0.036, 0.139);
   place(scene, ball, 0xc8d2f2, 0.484, 0.9, -1.637, 0.086, 0.053, 0.136);
@@ -354,6 +368,18 @@ export function room(scene: T.Scene, reduced: boolean) {
       [0.484, 0.953, -1.635],
     ],
     0.002
+  );
+  for (let i = 0; i < 8; i++) box(scene, alloy, 0.484, 0.956, -1.713 + i * 0.006, 0.013, 0.002, 0.002);
+  for (let i = 0; i < 2; i++) box(scene, ink, 0.4, 0.907, -1.68 + i * 0.052, 0.008, 0.012, 0.046, 0.003);
+  wire(
+    scene,
+    [
+      [0.484, 0.903, -1.764],
+      [0.442, 0.885, -1.846],
+      [0.34, 0.89, -1.98],
+      [0.38, 0.88, -2.37],
+    ],
+    0.005
   );
   // Closed engineering notebook, bound pages, elastic and a brass pen.
   const journal = group(-1.56, 0.863, -1.545, -0.16);
@@ -568,6 +594,17 @@ export function room(scene: T.Scene, reduced: boolean) {
   );
   cyl(scene, 0x35130c, -0.94, 1.08, -1.65, 0.103, 0.005);
   place(scene, new T.TorusGeometry(0.064, 0.016, 14, 36), mug, -1.055, 0.992, -1.65, 1, 1, 1);
+  place(
+    scene,
+    new T.CircleGeometry(0.1, 64),
+    new T.MeshBasicMaterial({ map: latte() }),
+    -0.94,
+    1.083,
+    -1.65,
+    1,
+    1,
+    1
+  ).rotation.x = -Math.PI / 2;
   const mark = surface(256, 128, (c) => {
     c.fillStyle = '#242945';
     c.font = 'bold 83px monospace';
@@ -706,6 +743,19 @@ export function room(scene: T.Scene, reduced: boolean) {
   const eyes = basic(0x57ffff);
   const face = box(bot, porcelain, 0, 0.041, 0, 0.252, 0.171, 0.16, 0.049);
   box(bot, ink, 0, 0.04, 0.054, 0.221, 0.126, 0.076, 0.036);
+  wire(
+    bot,
+    [
+      [-0.016, 0.028, 0.094],
+      [0, 0.019, 0.094],
+      [0.016, 0.028, 0.094],
+    ],
+    0.003,
+    eyes
+  );
+  for (const side of [-1, 1])
+    for (let j = 0; j < 3; j++)
+      box(bot, amber, side * (0.068 + 0.007 * j), 0.021, 0.093, 0.003, 0.009, 0.002);
   const pupils: T.Mesh[] = [];
   for (const side of [-1, 1]) {
     pupils.push(box(bot, eyes, side * 0.048, 0.045, 0.094, 0.022, 0.052, 0.009, 0.004));
@@ -1001,6 +1051,55 @@ export function room(scene: T.Scene, reduced: boolean) {
     screens.find((m) => m.userData.index === 1)!,
     'Terminal',
     'Terminal'
+  );
+  // A six-key macro pad tilted toward the chair.
+  const pad = group(1.36, 0.985, -1.49, -0.17);
+  pad.rotation.order = 'YXZ';
+  pad.rotation.x = -0.99;
+  for (const side of [-1, 1])
+    cyl(scene, ink, 1.38 + side * 0.195, 0.932, -1.564 + side * 0.033, 0.022, 0.144);
+  box(pad, alloy, 0, 0, 0, 0.53, 0.334, 0.078, 0.024);
+  box(pad, ink, 0, 0, 0.032, 0.52, 0.323, 0.03, 0.014);
+  for (const x of [-0.237, 0.237])
+    for (const y of [-0.137, 0.137]) {
+      place(pad, tube, metal, x, y, 0.049, 0.009, 0.006, 0.009).rotation.x = Math.PI / 2;
+      box(pad, ink, x, y, 0.053, 0.013, 0.002, 0.001).rotation.z = 0.66;
+    }
+  for (const [i, [icon, title, color, action]] of (
+    [
+      ['>_', 'SHELL', '#6ef6cb', 'Terminal'],
+      ['K8s', 'CLUSTER', '#74baff', 'Cluster'],
+      ['PR', 'GITHUB', '#d69bff', 'GitHub'],
+      ['{ }', 'CODE', '#ffb377', 'Projects'],
+      ['♫', 'LO-FI', '#ff82ab', 'Record'],
+      ['+', 'ARCADE', '#7af4ff', 'Arcade'],
+    ] as const
+  ).entries()) {
+    const x = ((i % 3) - 1) * 0.145,
+      y = i < 3 ? 0.072 : -0.072;
+    const key = box(pad, metal, x, y, 0.057, 0.136, 0.136, 0.036, 0.012);
+    place(
+      pad,
+      plane,
+      new T.MeshBasicMaterial({ map: padScreen(icon, title, color) }),
+      x,
+      y,
+      0.076,
+      0.12,
+      0.12,
+      1
+    );
+    object(key, action === 'Record' ? 'Play / stop lo-fi' : action, action);
+  }
+  wire(
+    scene,
+    [
+      [1.26, 1.046, -1.636],
+      [1.18, 0.991, -1.707],
+      [1.122, 0.873, -1.86],
+      [1.13, 0.88, -2.24],
+    ],
+    0.008
   );
   object(rack.children[0] as T.Mesh, 'Kubernetes playground', 'Cluster');
   object(pass.children[0] as T.Mesh, 'Passport', 'Passport');
@@ -1490,6 +1589,7 @@ export function room(scene: T.Scene, reduced: boolean) {
       if (!reduced) {
         const dt = Math.min(0.1, Math.max(0, t - last));
         if (sun !== goal) setLight(sun + T.MathUtils.clamp(goal - sun, -dt * 0.89, dt * 0.89));
+        backlight.map!.offset.x = t * 0.095;
         prompt.paint(t);
         pet.update(t, affection);
         jet.position.x = ((t * 0.68 + 2.1) % 15) - 7;

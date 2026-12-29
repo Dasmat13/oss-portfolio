@@ -435,7 +435,14 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   </button>
                   <button onClick={() => act('Snapshot')}>Photo</button>
                   <button onClick={() => act('Record')}>{playing ? 'Stop music' : 'Lo-fi'}</button>
-                  {['Arcade view', 'Turntable', 'Camera view', 'Laptop view'].map((name, i) => (
+                  {[
+                    'Arcade view',
+                    'Turntable',
+                    'Camera view',
+                    'Laptop view',
+                    'Coffee break',
+                    'Macro pad',
+                  ].map((name, i) => (
                     <button
                       key={name}
                       onClick={() => {

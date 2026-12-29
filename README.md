@@ -26,6 +26,8 @@ Tap the rotating server cluster on the homepage to separate its nodes. The room 
 
 ## DasmatOS
 
+Choose **Stations → Coffee break** to see the desktop up close. **Stations → Macro pad** brings six physical shortcuts into reach. Tap a key to open Terminal, Cluster, GitHub, Projects or Arcade, or toggle the lo-fi track.
+
 Enter the room and select the central monitor or the DasmatOS button. Use the dock to open apps, drag title bars to move windows, and use the controls to minimize, maximize or close them. Escape returns to the room. Use **Stations** for the full portfolio, weather controls and a photo of the current camera view. The entrance is skippable and respects reduced-motion preferences.
 
 - **Terminal** accepts local commands. Try `help`, `skills`, `stats`, `open Projects` and `kubectl get pods`. The terminal has no shell, network or cluster access.
