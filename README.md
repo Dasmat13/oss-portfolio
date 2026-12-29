@@ -10,7 +10,7 @@ The upstream view draws one block per merged PR in the synced dataset. Select a 
 
 ## Night Shift
 
-Choose **3D room** for the first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
+Choose **3D room** for the city fly-in and first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
 
 Walk around the desk with WASD and drag to look around. On a phone, use the directional pad and swipe to look. Select an object to read its content, or use **Stations** for direct access. Scroll through the eight viewpoints in a continuous loop.
 
@@ -20,9 +20,22 @@ Walk around the desk with WASD and drag to look around. On a phone, use the dire
 - Tap the floating robot or press B to switch desktops. Select the lamp or press L to change the lighting. Select the window or press R to toggle rain.
 - Click the clock under the monitor or press T to switch between sunrise and night. The clock stays on Indian time. The animated terminal displays sample commands locally.
 - Visit station 8 and tap the sleeping cat on the sofa.
-- Open the notebook for projects, the badge for open source, or the small network rack for the tech stack.
+- Open the notebook for projects, the badge for your passport, or the small network rack for the Kubernetes simulator.
 
 Tap the rotating server cluster on the homepage to separate its nodes. The room uses Three.js and WebGL 2. The directory works without WebGL. Technology marks come from Devicon and Simple Icons and belong to their respective owners.
+
+## DasmatOS
+
+Enter the room and select the central monitor or the DasmatOS button. Use the dock to open apps, drag title bars to move windows, and use the controls to minimize, maximize or close them. Escape returns to the room. Use **Stations** for the full portfolio, weather controls and a photo of the current camera view. The entrance is skippable and respects reduced-motion preferences.
+
+- **Terminal** accepts local commands. Try `help`, `skills`, `stats`, `open Projects` and `kubectl get pods`. The terminal has no shell, network or cluster access.
+- **Projects** includes project descriptions and read-only source files from this portfolio. **GitHub** uses the synced repository dataset and shows its sync date.
+- **Cluster** models three workers with three slots each. Deploy an image, change desired replicas, take a worker offline and restore it. Each step removes unavailable pods, starts a scheduled pod, or schedules a replacement on the least occupied worker. This teaching model simplifies Kubernetes scheduling and eviction timing.
+- **Arcade** includes Packet Catch and a shortcut to the flight simulator. Use the arrow keys or tap the lanes.
+- **Studio** offers wallpaper and lighting presets, camera capture and an original synthesized music loop. Collect the five floating marks around the room to unlock Aurora. Unlocks and simulator state are local to the session.
+- **Passport** shows education, certifications and reviewer milestones. The trophies link to credentials and the books to the technology library.
+
+Room lighting follows India Standard Time on entry. Use the clock to override it or choose **IST auto** to resume. The skyline and weather are artistic simulations. Music and room sounds have separate controls.
 
 ## Flight deck
 

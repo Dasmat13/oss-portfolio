@@ -1,0 +1,396 @@
+.lab .dasmat {
+  position: fixed;
+  inset: 0;
+  background: center/cover;
+  z-index: 12;
+  isolation: isolate;
+  color: #ecf4ff;
+  font:
+    15px/1.55 var(--font-sans),
+    sans-serif;
+  display: grid;
+  place-items: center;
+}
+.dasmat > header,
+.dasmat > nav,
+.os-window > header,
+.os-stats,
+.pod-tools,
+.workers,
+.os-tokens,
+.os-game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dasmat > header,
+.dasmat > nav {
+  position: absolute;
+  background: #0c0d20cc;
+  backdrop-filter: blur(24px);
+  z-index: 30;
+}
+.dasmat > header {
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 4px 2vw;
+  font-size: 13px;
+  gap: 20px;
+}
+.dasmat time,
+.os-window header b {
+  margin-right: auto;
+}
+.dasmat time {
+  margin-left: auto;
+  margin-right: 0;
+}
+.lab .dasmat button {
+  display: inline-flex;
+  min-height: 34px;
+  min-width: 32px;
+  padding: 6px 12px;
+  font:
+    600 13px var(--font-sans),
+    sans-serif;
+  transition: background 0.15s;
+  color: #f4fcff;
+  border: 1px solid #c6d2ff29;
+  background: #bacfff12;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.lab .dasmat button:hover,
+.lab .dasmat button[aria-pressed='true'] {
+  background: #a1dfff32;
+  border-color: #7be4ff99;
+}
+.lab .dasmat button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.dasmat svg {
+  width: 16px;
+  height: 16px;
+}
+.dasmat > nav {
+  bottom: 12px;
+  max-width: 96vw;
+  overflow: auto;
+  padding: 7px;
+  border: 1px solid #fff3;
+  border-radius: 19px;
+  gap: 4px;
+}
+.lab .dasmat > nav button {
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  width: 73px;
+  min-height: 58px;
+  border-radius: 13px;
+  background-color: transparent;
+  border-color: transparent;
+}
+.dasmat > nav svg {
+  width: 26px;
+  height: 26px;
+}
+.os-window {
+  position: absolute;
+  inset: 50px 0 98px;
+  margin: auto;
+  width: min(800px, 94vw);
+  height: min(72dvh, 700px, 100%);
+  border-radius: 18px;
+  border: 1px solid #cddaff45;
+  background: #111525fc;
+  box-shadow: 0 24px 94px #01051499;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.os-window.os-full {
+  width: 98vw;
+  height: auto;
+}
+.os-window > header {
+  cursor: move;
+  touch-action: none;
+  padding: 7px 14px 7px 20px;
+  background: #22283b;
+  font-size: 14px;
+  user-select: none;
+}
+.lab .os-window > header button {
+  padding: 4px;
+  min-height: 29px;
+  background: transparent;
+  border: 0;
+}
+.lab .os-window > header button:last-child:hover {
+  background: #ba4056;
+}
+.os-content {
+  overflow: auto;
+  padding: clamp(16px, 3.5vw, 36px);
+  min-height: 0;
+  flex: 1;
+}
+.os-content small {
+  display: block;
+  letter-spacing: 0.09em;
+  color: #75e6d2;
+  font: 600 11px/1.5 monospace;
+  margin-bottom: 8px;
+}
+.os-content h2 {
+  font-size: clamp(22px, 3vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 8px 0 15px;
+}
+.os-content p {
+  color: #bcc5df;
+  margin: 14px 0;
+}
+.os-content pre,
+.os-shell,
+.os-content input,
+.os-content select {
+  font: 14px/1.65 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #a6fbd7;
+}
+.os-content pre {
+  background: #090e1a;
+  padding: 14px;
+  border-radius: 10px;
+}
+.os-content input,
+.os-content select {
+  padding: 7px;
+  background: #0a0e1d;
+  border: 1px solid #92bfdf42;
+  border-radius: 7px;
+  max-width: 100%;
+}
+.os-content input {
+  width: min(100%, 420px);
+}
+.os-shell label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.os-shell input {
+  flex: 1;
+  min-width: 0;
+}
+.os-content:has(.os-shell) {
+  background: #090e1a;
+}
+.os-shell pre {
+  padding: 0;
+  margin: 0 0 10px;
+}
+.os-stats,
+.os-tokens {
+  margin: 22px 0;
+  flex-wrap: wrap;
+}
+.os-stats b {
+  font-size: 28px;
+  flex: 1;
+  padding: 16px;
+  background: #222943;
+  border-radius: 14px;
+}
+.os-explorer {
+  display: grid;
+  grid-template-columns: 175px minmax(0, 1fr);
+  gap: 22px;
+}
+.os-explorer aside small {
+  margin: 18px 0 8px;
+}
+.lab .os-explorer aside button {
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  font: 13px monospace;
+  border: none;
+  background: transparent;
+}
+.os-explorer article pre {
+  white-space: pre;
+  overflow: auto;
+  font-size: 12px;
+}
+.os-explorer article span {
+  color: #8194a9;
+}
+.os-bar {
+  display: grid;
+  grid-template-columns: 104px 1fr 42px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.os-bar i {
+  background: linear-gradient(90deg, #479adf, #67eac4);
+  height: 8px;
+  border-radius: 12px;
+}
+.os-tokens img {
+  width: 34px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.lab canvas.pod-scene {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 100/43;
+  cursor: default;
+  touch-action: pan-y;
+}
+.pod-tools {
+  flex-wrap: wrap;
+}
+.lab .workers button {
+  flex: 1;
+  flex-direction: column;
+  font-size: 12px;
+  padding: 6px 0;
+}
+.workers strong {
+  color: #ffbf83;
+}
+.os-game {
+  height: 235px;
+  margin-bottom: 16px;
+}
+.lab .os-game button {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  background: repeating-linear-gradient(0deg, #0a0b1c, #0a0b1c 27px, #232845 28px);
+  touch-action: manipulation;
+}
+.os-game b,
+.os-game i {
+  position: absolute;
+  color: #ffb259;
+  font-size: 22px;
+  text-shadow: 0 0 15px orange;
+}
+.os-game i {
+  bottom: 8px;
+  height: 7px;
+  width: 58%;
+  background: #74ffec;
+  box-shadow: 0 0 16px cyan;
+}
+@media (max-width: 670px) {
+  .dasmat > header span {
+    display: none;
+  }
+  .dasmat > header {
+    gap: 6px;
+  }
+  .dasmat > nav {
+    gap: 0;
+    width: 98vw;
+    max-width: none;
+    padding: 4px;
+    bottom: 6px;
+  }
+  .lab .dasmat > nav button {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 4px 1px;
+    min-height: 48px;
+  }
+  .dasmat > nav span {
+    font-size: 8px;
+  }
+  .dasmat > nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  .os-window,
+  .os-window.os-full {
+    inset: 47px 0 70px;
+    height: auto;
+    width: 97vw;
+    transform: none !important;
+  }
+  .os-explorer {
+    display: block;
+  }
+  .os-explorer aside {
+    display: flex;
+    overflow: auto;
+    margin-bottom: 15px;
+  }
+  .os-explorer aside small {
+    display: none;
+  }
+  .lab .os-explorer aside button {
+    min-width: max-content;
+  }
+}
+.os-content:has(.pods) {
+  padding: 16px 24px;
+}
+.pods h2 {
+  font-size: 24px;
+  margin: 3px 0;
+}
+.pods p {
+  margin: 5px 0;
+  font-size: 13px;
+}
+.pods small {
+  margin: 0;
+}
+.lab .pods canvas.pod-scene,
+.pods .workers {
+  width: min(100%, 530px);
+  margin: 0 auto;
+}
+.os-game {
+  height: clamp(130px, 28dvh, 240px);
+}
+@media (max-height: 740px) and (min-width: 670px) {
+  .lab .pods canvas.pod-scene,
+  .pods .workers {
+    width: min(100%, 410px);
+  }
+  .pods small {
+    display: none;
+  }
+  .pods p {
+    line-height: 1.3;
+  }
+  .pods h2 {
+    font-size: 20px;
+  }
+  .os-content:has(.os-game) {
+    padding: 15px 25px;
+  }
+  .os-content:has(.os-game) h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 670px) {
+  .os-content:has(.pods) {
+    padding: 12px;
+  }
+  .lab .pod-tools button {
+    padding: 6px;
+  }
+}
