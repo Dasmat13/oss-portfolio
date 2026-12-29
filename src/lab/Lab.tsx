@@ -1,3 +1,8 @@
+import { lazy, Suspense, useCallback } from 'react';
+import type { Action, App } from './Desktop';
+import { playRecord } from './beats';
+import { Monitor } from 'lucide-react';
+const Desktop = lazy(() => import('./Desktop').then((m) => ({ default: m.Desktop })));
 import type { Reader } from './Chapters';
 import { Arrival, AudioButton } from './Arrival';
 import { sound, chime } from './audio';
@@ -37,13 +42,64 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [report, setReport] = useState<Report>({ passed: 0, hits: 0, total: 8, complete: false });
   const [advanced, setAdvanced] = useState(false);
   const [best, setBest] = useState([0, 0]);
-  const blocked = paused || menu || (boarding && !leaving) || (mode !== 'lab' && mode !== 'flying');
+  const [app, setApp] = useState<App | null>(null);
+  const [found, foundSet] = useState<number[]>([]);
+  const [theme, style] = useState(0);
+  const [intro, setIntro] = useState(false);
+  const [notice, say] = useState('');
+  const stop = useRef<(() => void) | null>(null);
+  const [playing, spin] = useState(false);
+  const timer = useRef(0);
+  const notify = useCallback((message: string) => {
+    say(message);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => say(''), 3200);
+  }, []);
+  const record = useCallback(() => {
+    if (stop.current) {
+      stop.current();
+      stop.current = null;
+    } else stop.current = playRecord();
+    spin(!!stop.current);
+    engine.current?.record(!!stop.current);
+    notify(stop.current ? 'Now playing · Night Bus, 80 BPM' : 'Record stopped');
+  }, [notify]);
+  useEffect(
+    () => () => {
+      stop.current?.();
+      clearTimeout(timer.current);
+    },
+    []
+  );
+  const act = useCallback(
+    (a: Action) => {
+      setMenu(false);
+      if (a === 'Badges') open(3);
+      else if (a === 'Learning') open(5);
+      else if (a === 'Snapshot') engine.current?.capture();
+      else if (a === 'Record') record();
+      else setApp(a);
+    },
+    [open, record]
+  );
+  const pickup = useCallback((i: number) => foundSet((prev) => (prev.includes(i) ? prev : [...prev, i])), []);
+  useEffect(() => {
+    if (found.length)
+      notify(
+        found.length === 5
+          ? 'Aurora unlocked · DasmatOS → Studio'
+          : found.length + ' / 5 technology marks collected'
+      );
+  }, [found, notify]);
+  const blocked =
+    paused || app !== null || menu || (boarding && !leaving) || (mode !== 'lab' && mode !== 'flying');
   function toggle() {
     sound(!audio);
     setAudio(!audio);
   }
   function launch() {
     if (leaving) return;
+    setIntro(true);
     setLoadLab(true);
     chime(0, true);
     setLeaving(true);
@@ -83,7 +139,19 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     };
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
-  }, [mode, paused]);
+  }, [mode, paused, app, intro]);
+  useEffect(() => {
+    if (!intro || boarding) return;
+    if (status === 'fallback') {
+      setIntro(false);
+      return;
+    }
+    if (status === 'live')
+      engine.current?.enter(() => {
+        setIntro(false);
+        notify('Tap a monitor to explore · Collect five floating marks');
+      });
+  }, [intro, boarding, status, notify]);
   const blockRef = useRef(blocked);
   useEffect(() => {
     if (!loadLab) return;
@@ -94,7 +162,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     import('./pilot')
       .then(({ pilot }) => {
         if (!alive) return;
-        engine.current = pilot(canvas, open, setFocus);
+        engine.current = pilot(canvas, open, setFocus, act, pickup);
         engine.current.pause(blockRef.current);
         setStatus('live');
       })
@@ -107,7 +175,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       engine.current?.dispose();
       canvas.removeEventListener('webglcontextlost', fallback);
     };
-  }, [open, loadLab]);
+  }, [open, loadLab, act, pickup]);
   useEffect(() => {
     blockRef.current = blocked;
     engine.current?.pause(blocked);
@@ -117,6 +185,14 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     const key = (e: KeyboardEvent) => {
       if (paused) return;
       if (e.key === 'Escape') {
+        if (app) {
+          setApp(null);
+          return;
+        }
+        if (intro) {
+          engine.current?.skip();
+          return;
+        }
         if (mode === 'flying') setMode('pause');
         else if (mode === 'pause') setMode('flying');
         else if (mode !== 'lab') land();
@@ -130,7 +206,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [mode, paused]);
+  }, [mode, paused, app, intro]);
   const show = menu || status === 'fallback';
   return (
     <main className="lab" inert={paused}>
@@ -150,8 +226,43 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
           paused={paused}
         />
       )}
+      {intro && !boarding && (
+        <div className="approach">
+          <span>DH / STUDIO 13</span>
+          <button
+            onClick={() => {
+              engine.current?.skip();
+              setIntro(false);
+            }}
+          >
+            Skip intro →
+          </button>
+        </div>
+      )}
+      {app && (
+        <Suspense fallback={<div className="boot">Starting DasmatOS…</div>}>
+          <Desktop
+            initial={app}
+            found={found}
+            open={open}
+            theme={theme}
+            setTheme={(i) => {
+              style(i);
+              engine.current?.theme(i);
+            }}
+            record={record}
+            playing={playing}
+            capture={() => engine.current?.capture()}
+            exit={() => setApp(null)}
+            fly={() => {
+              setApp(null);
+              setMode('brief');
+            }}
+          />
+        </Suspense>
+      )}
       {mode === 'lab' ? (
-        <div inert={boarding}>
+        <div inert={boarding || intro || !!app} style={{ visibility: intro || app ? 'hidden' : undefined }}>
           <header className="flight-top">
             <button
               className="lab-brand"
@@ -175,6 +286,15 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                 ))}
               </div>
             </div>
+            <button
+              className="os-launch"
+              title="DasmatOS"
+              aria-label="DasmatOS"
+              onClick={() => act('Welcome')}
+            >
+              <Monitor size={17} />
+              <span>DasmatOS</span>
+            </button>
             <AudioButton on={audio} toggle={toggle} />
             {status === 'live' && (
               <button
@@ -249,6 +369,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
               </footer>
             </>
           )}
+          {notice && !show && <output className="os-toast">{notice}</output>}
           {show && (
             <section className="directory">
               <header>
@@ -292,6 +413,37 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                       }}
                     >
                       {label}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => {
+                      const storm = engine.current?.weather();
+                      setMenu(false);
+                      notify(storm ? 'Thunderstorm on' : 'Thunderstorm off');
+                    }}
+                  >
+                    Storm
+                  </button>
+                  <button
+                    onClick={() => {
+                      engine.current?.clockMode();
+                      setMenu(false);
+                      notify('Lighting follows Indian time');
+                    }}
+                  >
+                    IST auto
+                  </button>
+                  <button onClick={() => act('Snapshot')}>Photo</button>
+                  <button onClick={() => act('Record')}>{playing ? 'Stop music' : 'Lo-fi'}</button>
+                  {['Arcade view', 'Turntable', 'Camera view', 'Laptop view'].map((name, i) => (
+                    <button
+                      key={name}
+                      onClick={() => {
+                        setMenu(false);
+                        engine.current?.visit(i);
+                      }}
+                    >
+                      {name}
                     </button>
                   ))}
                 </nav>

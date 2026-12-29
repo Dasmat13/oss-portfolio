@@ -1,3 +1,5 @@
+import type { Action } from './Desktop';
+import { approach } from './approach';
 import { flight, type Report } from './flight';
 import { chime } from './audio';
 import * as T from 'three';
@@ -7,7 +9,9 @@ import { stations, wrap } from './stations';
 export function pilot(
   canvas: HTMLCanvasElement,
   choose: (index: number) => void,
-  highlight: (index: number) => void
+  highlight: (index: number) => void,
+  action: (value: Action) => void,
+  pickup: (index: number) => void
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -17,7 +21,21 @@ export function pilot(
   camera.rotation.order = 'YXZ';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { screens, switches, poses, dispose, update, mark } = room(scene, reduced);
+  const world = room(scene, reduced);
+  const { screens, switches, poses, dispose, update, mark } = world;
+  const intro = approach(scene, camera);
+  let elapsedIntro = 0,
+    entering = false,
+    arrived = () => {};
+  function finish() {
+    if (!entering) return;
+    entering = false;
+    intro.group.visible = false;
+    world.boot(1);
+    world.greet();
+    home();
+    arrived();
+  }
   let yaw = 0,
     pitch = 0,
     focus = 0,
@@ -68,7 +86,9 @@ export function pilot(
     focus = wrap(index);
     chime(focus);
     highlight(focus);
-    const [x, y, z, tx, ty, tz] = poses[focus];
+    aimAt(poses[focus]);
+  }
+  function aimAt([x, y, z, tx, ty, tz]: number[]) {
     destination.set(x, y, z);
     const delta = new T.Vector3(tx, ty, tz).sub(destination);
     if (camera.aspect < 0.86) destination.addScaledVector(delta, focus === 7 ? -0.39 : -0.62);
@@ -83,10 +103,13 @@ export function pilot(
       new T.Vector2(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2),
       camera
     );
-    return ray.intersectObjects(screens, false)[0]?.object.userData.index as number | undefined;
+    return ray.intersectObjects(screens, false).find(({ object }) => {
+      for (let obj: T.Object3D | null = object; obj; obj = obj.parent) if (!obj.visible) return false;
+      return true;
+    })?.object.userData;
   }
   function down(e: PointerEvent) {
-    if (e.button !== 0) return;
+    if (entering || paused || e.button !== 0) return;
     hint.hidden = true;
     canvas.setPointerCapture(e.pointerId);
     canvas.focus({ preventScroll: true });
@@ -102,11 +125,12 @@ export function pilot(
       return;
     }
     if (!drag) {
-      const id = point(e.clientX, e.clientY);
-      canvas.style.cursor = id == null ? 'grab' : 'pointer';
-      hint.hidden = id == null || e.pointerType === 'touch';
-      if (id != null) {
-        hint.textContent = id < 0 ? switches[-id - 1].label : stations[id].name + '  ↗';
+      const target = point(e.clientX, e.clientY);
+      const id = target?.index;
+      canvas.style.cursor = !target ? 'grab' : 'pointer';
+      hint.hidden = !target || e.pointerType === 'touch';
+      if (target) {
+        hint.textContent = target.label ?? (id < 0 ? switches[-id - 1].label : stations[id].name + ' ↗');
         hint.style.left = Math.min(innerWidth - 175, e.clientX + 16) + 'px';
         hint.style.top = Math.min(innerHeight - 60, e.clientY + 15) + 'px';
       }
@@ -133,7 +157,19 @@ export function pilot(
     drag = null;
     canvas.style.cursor = 'grab';
     if (!click) return;
-    const hit = point(e.clientX, e.clientY);
+    const target = point(e.clientX, e.clientY);
+    if (!target) return;
+    if (target.action) {
+      action(target.action);
+      return;
+    }
+    if (target.token != null) {
+      world.collect(target.token);
+      pickup(target.token);
+      chime(target.token, true);
+      return;
+    }
+    const hit = target.index;
     if (hit != null && hit < 0) {
       changeRoom(-hit - 1);
       return;
@@ -144,7 +180,7 @@ export function pilot(
     }
   }
   function wheel(e: WheelEvent) {
-    if (run || e.ctrlKey || e.metaKey || paused) return;
+    if (entering || run || e.ctrlKey || e.metaKey || paused) return;
     e.preventDefault();
     const now = performance.now();
     if (now - lastWheel > 510 && Math.abs(e.deltaY) > 3) {
@@ -153,6 +189,10 @@ export function pilot(
     }
   }
   function keydown(e: KeyboardEvent) {
+    if (entering) {
+      if (e.key === 'Escape') finish();
+      return;
+    }
     if (paused || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (!run && k === 'enter' && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) {
@@ -197,6 +237,16 @@ export function pilot(
       return;
     }
     time += dt;
+    if (entering) {
+      elapsedIntro += Math.min(0.2, elapsed);
+      const progress = Math.min(1, elapsedIntro / 5);
+      intro.pose(progress);
+      world.boot(T.MathUtils.smoothstep(progress, 0.82, 0.985));
+      update(time, camera);
+      renderer.render(scene, camera);
+      if (progress >= 1) finish();
+      return;
+    }
     if (transit) {
       const t = reduced ? 1 : 1 - Math.exp(-elapsed * 5);
       camera.position.lerp(destination, t);
@@ -221,14 +271,14 @@ export function pilot(
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     camera.updateMatrixWorld();
     if (!transit) {
-      const hit = point(canvas.clientWidth / 2, canvas.clientHeight / 2);
+      const hit = point(canvas.clientWidth / 2, canvas.clientHeight / 2)?.index;
       const closest = hit != null && hit >= 0 ? hit : focus;
       if (closest !== focus) {
         focus = closest;
         highlight(focus);
       }
     }
-    update(time);
+    update(time, camera);
     renderer.render(scene, camera);
   }
   resize();
@@ -266,6 +316,41 @@ export function pilot(
       home();
       canvas.style.cursor = 'grab';
     },
+    enter(done: () => void) {
+      blur();
+      home();
+      arrived = done;
+      elapsedIntro = 0;
+      entering = true;
+      if (reduced) finish();
+    },
+    visit(i: number) {
+      hint.hidden = true;
+      aimAt(
+        [
+          [0.65, 1.45, 0.76, 2.71, 1.19, 2.02],
+          [-0.88, 1.67, 0.81, -2.55, 0.91, 1.733],
+          [-1.97, 1.38, -0.25, -3.34, 1.07, -0.81],
+          [1.93, 1.49, -0.2, 3.34, 1.04, -0.52],
+        ][i]
+      );
+    },
+    skip: finish,
+    capture() {
+      renderer.render(scene, camera);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Dasmat-Studio.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      });
+    },
+    weather: world.weather,
+    clockMode: world.clockMode,
+    theme: world.theme,
+    record: world.record,
     changeRoom,
     travel,
     home,

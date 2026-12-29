@@ -1,3 +1,7 @@
+import type { Action } from './Desktop';
+import { stack } from './stack';
+import { tokens } from './studio';
+import nebula from './art/nebula.webp';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { artwork } from './screens';
@@ -186,7 +190,17 @@ export function room(scene: T.Scene, reduced: boolean) {
   sunrise.visible = false;
   const skyline = new T.TextureLoader().load(city);
   skyline.colorSpace = T.SRGBColorSpace;
-  place(scene, plane, new T.MeshBasicMaterial({ map: skyline }), 0.75, 1.37, -6, 13.6, 6.8, 1);
+  const nightView = place(
+    scene,
+    plane,
+    new T.MeshBasicMaterial({ map: skyline }),
+    0.75,
+    1.37,
+    -6,
+    13.6,
+    6.8,
+    1
+  );
   for (let i = -2; i <= 2; i++) box(scene, ink, i * 1.82, 1.81, -3.52, 0.083, 3.7, 0.12);
   box(scene, ink, 0, 0.4, -3.52, 7.4, 0.8, 0.17);
   box(scene, metal, 0, 0.8, -3.48, 7.4, 0.08, 0.28);
@@ -386,7 +400,12 @@ export function room(scene: T.Scene, reduced: boolean) {
   );
   // PC with three independently driven rotors
   const pc = group(1.58, 1.455, -2.17, -0.076);
+  const environment = new T.TextureLoader().load(city);
+  environment.colorSpace = T.SRGBColorSpace;
+  environment.mapping = T.EquirectangularReflectionMapping;
   const glass = new T.MeshPhongMaterial({
+    envMap: environment,
+    reflectivity: 0.31,
     color: 0x8facf9,
     transparent: true,
     opacity: 0.14,
@@ -573,14 +592,14 @@ export function room(scene: T.Scene, reduced: boolean) {
     for (const y of [0.75, 2.74]) {
       box(scene, walnut, s * 3.38, y, 0.6, 0.45, 0.072, 4.3);
       box(scene, s < 0 ? amber : ice, s * 3.21, y - 0.04, 0.6, 0.022, 0.025, 4.2);
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < (y > 1 ? 18 : 4); i++) {
         const h = 0.21 + 0.12 * Math.sin(i * 7) ** 2;
         box(
           scene,
           [oak, cream, metal, 0x437882, 0xae5443][i % 5],
           s * 3.39,
           y + 0.037 + h / 2,
-          -0.97 + i * 0.063,
+          (y > 1 ? -0.97 : -1.436) + i * 0.063,
           0.21,
           h,
           0.058
@@ -591,7 +610,7 @@ export function room(scene: T.Scene, reduced: boolean) {
             i % 2 ? trim : cream,
             s * 3.283,
             y + 0.037 + offset,
-            -0.97 + i * 0.063,
+            (y > 1 ? -0.97 : -1.436) + i * 0.063,
             0.005,
             0.006,
             0.053
@@ -735,6 +754,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     {
       label: 'Rain · R',
       toggle() {
+        storm = false;
         wet = !wet;
         lines.visible = wet;
         glassDrops.visible = wet;
@@ -751,6 +771,8 @@ export function room(scene: T.Scene, reduced: boolean) {
     {
       label: 'Sunrise / night · T',
       toggle() {
+        automatic = false;
+        storm = false;
         daylight = !daylight;
         wet = !daylight;
         lines.visible = wet;
@@ -816,8 +838,9 @@ export function room(scene: T.Scene, reduced: boolean) {
   const bookLabel = bookshelf();
   for (const side of [-1, 1])
     for (const y of [0.75, 2.74]) {
-      place(scene, plane, bookLabel, side * 3.279, y + 0.137, -0.435, 1.134, 0.155, 1).rotation.y =
-        (-side * Math.PI) / 2;
+      if (y > 1)
+        place(scene, plane, bookLabel, side * 3.279, y + 0.137, -0.435, 1.134, 0.155, 1).rotation.y =
+          (-side * Math.PI) / 2;
       for (const z of [-1.19, 0.22]) {
         box(scene, alloy, side * 3.402, y + 0.145, z, 0.233, 0.217, 0.021);
       }
@@ -919,7 +942,8 @@ export function room(scene: T.Scene, reduced: boolean) {
     if (obj instanceof T.Mesh) link(obj, -5);
   });
 
-  place(scene, plane, shadow, 0.075, 0.633, 2.91, 1.14, 0.69, 1).rotation.x = -Math.PI / 2;
+  const petShadow = place(scene, plane, shadow, 0.075, 0.633, 2.91, 1.14, 0.69, 1);
+  petShadow.rotation.x = -Math.PI / 2;
   // A distant passenger jet banks across the skyline.
   const jet = group(-3.75, 2.92, -4.92);
   const aircraft = basic(0x282b3e);
@@ -962,12 +986,428 @@ export function room(scene: T.Scene, reduced: boolean) {
     box(photo, oak, 0, 0.184, 0.009, 0.035, 0.118, 0.026, 0.004);
     link(photo.children[0] as T.Mesh, side < 0 ? 0 : 3);
   }
-  const moving = [...fans, bot, jet, ...pet.cat.children, pet.cat];
+  // Objects in the room also work as shortcuts to the desktop applications.
+  const interactive: T.Mesh[] = [];
+  function object(mesh: T.Mesh, label: string, action: Action) {
+    mesh.userData = { ...mesh.userData, label, action };
+    interactive.push(mesh);
+  }
+  object(
+    screens.find((m) => m.userData.index === 0)!,
+    'DasmatOS',
+    'Welcome'
+  );
+  object(
+    screens.find((m) => m.userData.index === 1)!,
+    'Terminal',
+    'Terminal'
+  );
+  object(rack.children[0] as T.Mesh, 'Kubernetes playground', 'Cluster');
+  object(pass.children[0] as T.Mesh, 'Passport', 'Passport');
+  object(journal.children[0] as T.Mesh, 'Project explorer', 'Projects');
+  object(phones.children[0] as T.Mesh, 'Learning shelf', 'Learning');
+  const laptop = group(3.345, 0.796, -0.525, -Math.PI / 2);
+  const laptopBase = box(laptop, alloy, 0, 0.021, 0, 0.731, 0.038, 0.419, 0.018);
+  object(laptopBase, 'Project explorer', 'Projects');
+  box(laptop, ink, 0, 0.046, -0.066, 0.624, 0.015, 0.212);
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 13; j++)
+      box(laptop, metal, -0.28 + j * 0.046, 0.058, -0.14 + i * 0.047, 0.04, 0.009, 0.039);
+  box(laptop, metal, 0, 0.043, 0.132, 0.229, 0.008, 0.112);
+  box(laptop, ink, 0, 0.254, -0.2, 0.73, 0.443, 0.033, 0.015);
+  const laptopMap = skylineDesktop();
+  object(
+    place(laptop, plane, new T.MeshBasicMaterial({ map: laptopMap }), 0, 0.254, -0.181, 0.701, 0.4, 1),
+    'Project explorer',
+    'Projects'
+  );
+  // Polaroid-style instant camera and a stamped travel booklet.
+  const cameraProp = group(-3.34, 0.797, -0.81, Math.PI / 2);
+  object(box(cameraProp, cream, 0, 0.14, 0, 0.374, 0.275, 0.203, 0.039), 'Save room photo', 'Snapshot');
+  for (const [i, r] of [0.105, 0.082, 0.065, 0.038].entries())
+    place(
+      cameraProp,
+      tube,
+      [ink, metal, ink, 0x244774][i],
+      0,
+      0.116,
+      0.102 + i * 0.019,
+      r,
+      0.037,
+      r
+    ).rotation.x = Math.PI / 2;
+  box(cameraProp, ink, -0.112, 0.225, 0.106, 0.084, 0.045, 0.022);
+  box(cameraProp, amber, 0.114, 0.209, 0.105, 0.045, 0.045, 0.019);
+  cyl(cameraProp, 0xd24a26, 0.115, 0.284, 0, 0.028, 0.02);
+  const book = group(-3.33, 0.95, 1.263, Math.PI / 2);
+  object(box(book, 0x142349, 0, 0, 0, 0.21, 0.322, 0.063, 0.013), 'Travel log', 'Passport');
+  place(
+    book,
+    plane,
+    new T.MeshBasicMaterial({
+      map: surface(256, 380, (c) => {
+        c.fillStyle = c.strokeStyle = '#fac579';
+        c.lineWidth = 4;
+        c.font = 'bold 36px Georgia';
+        c.fillText('PASSPORT', 23, 80);
+        c.beginPath();
+        c.arc(128, 191, 56, 0, Math.PI * 2);
+        c.stroke();
+        c.fillText('DH', 97, 205);
+        c.font = '21px monospace';
+        c.fillText('ODISHA  /  IN', 44, 332);
+      }),
+    }),
+    0,
+    0,
+    0.033,
+    0.2,
+    0.3,
+    1
+  );
+  for (let i = 0; i < 3; i++) {
+    const award = group(-3.36, 0.789, 2.087 + i * 0.209, Math.PI / 2);
+    for (const item of [
+      box(award, ink, 0, 0.04, 0, 0.167, 0.08, 0.168),
+      cyl(award, trim, 0, 0.131, 0, 0.023, 0.15),
+      place(award, new T.CylinderGeometry(0.086, 0.028, 0.138, 22), trim, 0, 0.253, 0, 1, 1, 1),
+    ]) {
+      object(item, 'Awards & credentials', 'Badges');
+    }
+    for (const side of [-1, 1])
+      place(award, new T.TorusGeometry(0.039, 0.007, 7, 24), trim, side * 0.066, 0.265, 0, 1, 1, 1);
+  }
+  // Record player with a rotating spindle and asymmetric label.
+  const deck = group(-2.55, 0.763, 1.733, 0.92);
+  box(deck, walnut, 0, -0.38, 0, 0.812, 0.752, 0.597, 0.03);
+  object(box(deck, alloy, 0, 0.046, 0, 0.799, 0.094, 0.582, 0.018), 'Play / stop lo-fi', 'Record');
+  const disc = cyl(deck, ink, -0.06, 0.111, 0, 0.262, 0.028);
+  object(disc, 'Play / stop lo-fi', 'Record');
+  cyl(deck, 0xd34e34, -0.06, 0.128, 0, 0.097, 0.008);
+  const label = place(deck, ball, cream, -0.013, 0.135, 0, 0.014, 0.004, 0.014);
+  cyl(deck, trim, -0.06, 0.14, 0, 0.013, 0.032);
+  wire(
+    deck,
+    [
+      [0.278, 0.119, -0.211],
+      [0.278, 0.173, -0.21],
+      [0.231, 0.181, -0.044],
+      [0.137, 0.143, 0.048],
+    ],
+    0.013,
+    trim
+  );
+  for (const r of [0.138, 0.179, 0.221, 0.244])
+    place(deck, new T.TorusGeometry(r, 0.002, 4, 48), metal, -0.06, 0.126, 0, 1, 1, 1).rotation.x =
+      Math.PI / 2;
+  const cabinet = group(2.708, 0, 2.021, -0.96);
+  const body = box(cabinet, 0x242144, 0, 0.928, 0, 0.937, 1.852, 0.679, 0.05);
+  object(body, 'Packet Catch', 'Arcade');
+  box(cabinet, ink, 0, 1.343, 0.35, 0.83, 0.666, 0.048);
+  const arcadeMap = surface(512, 384, (c) => {
+    c.fillStyle = '#131332';
+    c.fillRect(0, 0, 512, 384);
+    c.fillStyle = '#5bfafa';
+    c.font = 'bold 56px monospace';
+    c.fillText('PACKET CATCH', 48, 87);
+    for (let j = 0; j < 4; j++) {
+      c.fillStyle = j === 2 ? '#ff9054' : '#a65eff';
+      c.fillRect(84 + j * 102, 138 + (j % 2) * 45, 40, 40);
+    }
+    c.fillStyle = 'white';
+    c.font = '32px monospace';
+    c.fillText('▶ PRESS START', 132, 319);
+  });
+  object(
+    place(cabinet, plane, new T.MeshBasicMaterial({ map: arcadeMap }), 0, 1.346, 0.38, 0.786, 0.589, 1),
+    'Packet Catch',
+    'Arcade'
+  );
+  box(cabinet, violet, 0, 1.793, 0.34, 0.864, 0.053, 0.047);
+  box(cabinet, ink, 0, 0.958, 0.411, 0.958, 0.083, 0.314);
+  cyl(cabinet, metal, -0.22, 1.057, 0.459, 0.017, 0.14);
+  place(cabinet, ball, 0xec495f, -0.22, 1.14, 0.459, 0.056, 0.056, 0.056);
+  for (let i = 0; i < 3; i++)
+    cyl(cabinet, [ice, amber, violet][i], 0.096 + i * 0.109, 1.014, 0.462, 0.038, 0.03);
+  for (const side of [-1, 1]) {
+    const shelf = box(
+      scene,
+      new T.MeshBasicMaterial({ visible: false }),
+      side * 3.291,
+      2.92,
+      -0.532,
+      0.047,
+      0.322,
+      1.148
+    );
+    object(shelf, 'Bookshelf · learning', 'Learning');
+  }
+  const marks = [
+    [-1.056, 2.2, -2.07],
+    [-3.302, 2.45, 1.429],
+    [3.206, 2.46, -0.712],
+    [1.193, 1.022, 3.17],
+    [2.62, 2.18, 2.13],
+  ].map(([x, y, z], i) => {
+    const logo = new Image();
+    const tex = surface(192, 192, () => {});
+    logo.onload = () => {
+      tex.image.getContext('2d')!.drawImage(logo, 0, 0, 192, 192);
+      tex.needsUpdate = true;
+    };
+    logo.src = stack[tokens[i]].src;
+    const coin = group(x, y, z);
+    place(coin, tube, trim, 0, 0, 0, 0.107, 0.031, 0.107).rotation.x = Math.PI / 2;
+    place(coin, tube, cream, 0, 0, 0.018, 0.095, 0.01, 0.095).rotation.x = Math.PI / 2;
+    place(
+      coin,
+      plane,
+      new T.MeshBasicMaterial({ map: tex, transparent: true }),
+      0,
+      0,
+      0.032,
+      0.149,
+      0.149,
+      1
+    );
+    coin.children.forEach((item) => {
+      item.userData = { label: 'Collect ' + stack[tokens[i]].name, token: i };
+      interactive.push(item as T.Mesh);
+    });
+    return { coin, y };
+  });
+  // Window treatment, traffic on a distant overpass and a travelling lightning flash.
+  const drapes = [-1, 1].map((s) => {
+    const geo = new T.PlaneGeometry(1.11, 3.53, 34, 16);
+    const curtain = place(scene, geo, textile('#3f3655'), 3.215 * s, 1.794, -3.203, 1, 1, 1);
+    return { v: geo.attributes.position, curtain };
+  });
+  const road = box(scene, 0x292e3a, 0, 1.857, -5.12, 12, 0.064, 0.21);
+  road.rotation.z = 0.014;
+  const traffic = [0, 1].map((i) => {
+    const cars = group(0, 0, 0);
+    for (let j = 0; j < 14; j++) {
+      const x = j * 0.73 + Math.sin(j * 9) * 0.24;
+      const car = box(
+        cars,
+        i ? filament : basic(0xfc5a36),
+        x,
+        1.904 + i * 0.024 + x * 0.014,
+        -5.04,
+        0.066,
+        0.013,
+        0.014
+      );
+      car.rotation.z = 0.014;
+    }
+    return cars;
+  });
+  const lightning = light(0x98d8ff, 0, 0, 2.8, -2.97, 6);
+  const bolt = wire(
+    scene,
+    [
+      [2.13, 4, -4.76],
+      [2.28, 3.36, -4.76],
+      [2.06, 3.12, -4.76],
+      [2.21, 3.15, -4.76],
+      [1.916, 2.698, -4.76],
+      [2.02, 2.71, -4.76],
+      [1.83, 2.376, -4.76],
+    ],
+    0.012,
+    basic(0xe2fcff)
+  );
+  bolt.visible = false;
+  let storm = false,
+    automatic = true,
+    playing = false,
+    theme = 0;
+  const aurora = new T.TextureLoader().load(nebula);
+  aurora.colorSpace = T.SRGBColorSpace;
+  const cityMaterial = nightView.material as T.MeshBasicMaterial;
+  function cycle() {
+    const hour = (Date.now() / 3600000 + 5.5) % 24;
+    daylight = hour >= 6 && hour < 18;
+    return T.MathUtils.smoothstep(hour, 5.5, 7) * (1 - T.MathUtils.smoothstep(hour, 17.5, 19));
+  }
+  setLight(cycle());
+  wet = !daylight;
+  lines.visible = wet;
+  glassDrops.visible = wet;
+  let stormStart = 0;
+  function weather() {
+    stormStart = last;
+    storm = !storm;
+    if (storm) {
+      wet = true;
+      lines.visible = true;
+      glassDrops.visible = true;
+      automatic = false;
+      daylight = false;
+      if (reduced) setLight(0);
+    } else {
+      bolt.visible = false;
+      lightning.intensity = 0;
+    }
+    return storm;
+  }
+  // A separate four-legged pose walks on the floor while the sofa pose rests.
+  const walker = group(0, 0.245, 1.897);
+  const fur = 0xdd8945;
+  place(walker, ball, fur, 0, 0, 0, 0.311, 0.142, 0.131);
+  place(walker, ball, fur, 0.277, 0.122, 0, 0.138, 0.138, 0.131);
+  for (const s of [-1, 1]) {
+    place(walker, new T.ConeGeometry(0.057, 0.126, 5), fur, 0.284, 0.244, s * 0.076, 1, 1, 1);
+    place(walker, ball, ink, 0.368, 0.146, 0.089 * s, 0.016, 0.022, 0.013);
+    place(walker, ball, cream, 0.389, 0.087, 0.044 * s, 0.04, 0.031, 0.04);
+  }
+  wire(
+    walker,
+    [
+      [-0.226, 0, 0],
+      [-0.429, 0.142, 0],
+      [-0.457, 0.352, 0.03],
+      [-0.4, 0.465, 0.014],
+    ],
+    0.034,
+    fur
+  );
+  const legs = [0, 1, 2, 3].map((i) => {
+    const leg = new T.Group();
+    walker.add(leg);
+    leg.position.set(i < 2 ? -0.171 : 0.163, 0, i % 2 ? 0.066 : -0.066);
+    cyl(leg, fur, 0, -0.105, 0, 0.039, 0.194);
+    place(leg, ball, cream, 0.012, -0.195, 0, 0.059, 0.031, 0.042);
+    return leg;
+  });
+  walker.traverse((o) => {
+    if (o instanceof T.Mesh) link(o, -5);
+  });
+  walker.visible = false;
+  const dock = bot.position.clone(),
+    ahead = new T.Vector3();
+  const previewLight = new T.Color(0x78ffd3);
+  function surroundings(t: number, camera: T.PerspectiveCamera) {
+    for (const { coin, y } of marks) {
+      coin.lookAt(camera.position);
+      if (!reduced) coin.position.y = y + 0.044 * Math.sin(t * 2.16 + y);
+    }
+    if (reduced) return;
+    for (const { v } of drapes) {
+      for (let i = 0; i < v.count; i++) {
+        const x = v.getX(i),
+          dy = 1.77 - v.getY(i);
+        v.setZ(
+          i,
+          0.073 * Math.cos(37 * x + 0.43 * dy * Math.sin(t * 1.4)) + 0.052 * dy * Math.sin(t * 1.24 + x + dy)
+        );
+      }
+      v.needsUpdate = true;
+    }
+    traffic.forEach((cars, i) => {
+      cars.position.x = -5.1 + (i ? 1 : -1) * (((t * 0.54) % 1.46) - 0.73);
+      cars.position.y = 0.014 * cars.position.x;
+    });
+    const flash = storm && (t - stormStart) % 11.8 < 0.21;
+    lightning.intensity = flash ? 7 : 0;
+    bolt.visible = flash;
+    if (playing) {
+      label.position.set(-0.06 + 0.057 * Math.cos(3.49 * t), 0.135, 0.057 * Math.sin(3.49 * t));
+      disc.rotation.y = 3.49 * t;
+    }
+    const phase = t % 38;
+    const walking = phase > 13 && phase < 30;
+    walker.visible = walking;
+    pet.cat.visible = !walking;
+    petShadow.visible = !walking;
+    if (walking) {
+      // Jump down from the sofa, trace a loop and jump back.
+      const u = (phase - 13) / 17;
+      const stride = T.MathUtils.clamp((u - 0.045) / 0.91, 0, 1) * Math.PI * 2;
+      const jump = Math.min(1, Math.min(u, 1 - u) / 0.045);
+      walker.position.set(
+        0.07 + 1.94 * Math.sin(stride),
+        0.25 + 0.61 * (1 - jump) + 1.22 * jump * (1 - jump) + 0.006 * Math.cos(10 * t),
+        2.91 - 0.985 * jump - 0.92 * (1 - Math.cos(stride))
+      );
+      const heading = Math.atan2(0.92 * Math.sin(stride), 1.94 * Math.cos(stride));
+      walker.rotation.y = heading + ((1 - jump) * (u < 0.5 ? 1 : -1) * Math.PI) / 2;
+      legs.forEach(
+        (leg, i) => (leg.rotation.z = 0.36 * Math.sin(t * 5 + (i === 0 || i === 3 ? 0 : Math.PI)))
+      );
+      heart.position.x = walker.position.x;
+      heart.position.z = walker.position.z - 0.06;
+      heart.position.y = 0.872 - 0.13 * affection;
+    } else {
+      heart.position.x = -0.25;
+      heart.position.z = 2.69;
+    }
+    const travel =
+      camera.position.z > 1.18 || Math.abs(camera.position.x) > 1.25 || Math.cos(camera.rotation.y) < 0.63;
+    if (travel) {
+      ahead.set(0.59, -0.32, -1.16).applyQuaternion(camera.quaternion).add(camera.position);
+      ahead.x = T.MathUtils.clamp(ahead.x, -2.91, 2.91);
+      ahead.z = T.MathUtils.clamp(ahead.z, -1.35, 2.64);
+      ahead.y = T.MathUtils.clamp(ahead.y, 0.97, 2.61);
+    } else ahead.copy(dock);
+    bot.position.lerp(ahead, 0.081);
+    bot.position.y += Math.sin(t * 2.34) * 0.0019;
+    bot.rotation.y =
+      Math.atan2(camera.position.x - bot.position.x, camera.position.z - bot.position.z) +
+      0.12 * Math.sin(t * 1.46);
+    if (theme === 2) eyes.color.copy(previewLight);
+  }
+
+  const greetMap = surface(640, 148, (c) => {
+    c.fillStyle = '#0b1929';
+    c.beginPath();
+    c.roundRect(2, 2, 636, 127, 28);
+    c.fill();
+    c.strokeStyle = '#68f9ee';
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = '#e2ffff';
+    c.font = 'bold 41px monospace';
+    c.fillText('Welcome to DasmatOS!', 54, 80);
+  });
+  const greeting = place(
+    bot,
+    plane,
+    new T.MeshBasicMaterial({ map: greetMap, transparent: true, depthTest: false }),
+    0,
+    0.308,
+    0,
+    0.803,
+    0.185,
+    1
+  );
+  greeting.renderOrder = 10;
+  greeting.visible = false;
+  let greeted = -10;
+  const moving: T.Object3D[] = [
+    ...fans,
+    bot,
+    jet,
+    ...pet.cat.children,
+    pet.cat,
+    ...traffic,
+    walker,
+    ...legs,
+    ...marks.map((m) => m.coin),
+  ];
+
   // Batch repeated geometry while keeping clickable and animated meshes separate.
   const batches = new Map<string, T.Mesh[]>();
   scene.updateMatrixWorld();
   scene.traverse((o) => {
-    if (!(o instanceof T.Mesh) || o.userData.index !== undefined || moving.some((f) => f === o.parent))
+    if (
+      !(o instanceof T.Mesh) ||
+      o.userData.index !== undefined ||
+      o.userData.label ||
+      o === label ||
+      o === petShadow ||
+      moving.some((f) => f === o.parent)
+    )
       return;
     const key = o.geometry.uuid + o.material.uuid;
     if (!batches.has(key)) batches.set(key, []);
@@ -992,14 +1432,55 @@ export function room(scene: T.Scene, reduced: boolean) {
   let minute = Math.floor(Date.now() / 60000);
   let last = 0;
   return {
-    screens,
+    screens: [...new Set([...screens, ...interactive])],
     switches,
+    weather,
+    clockMode() {
+      automatic = true;
+      storm = false;
+      setLight(cycle());
+      wet = !daylight;
+      lines.visible = wet;
+      glassDrops.visible = wet;
+    },
+    theme(i: number) {
+      theme = i;
+      automatic = false;
+      storm = false;
+      daylight = i === 1;
+      cityMaterial.map = i === 2 ? aurora : skyline;
+      wet = i === 0;
+      lines.visible = wet;
+      glassDrops.visible = wet;
+      setLight(Number(daylight));
+      ambient.color.set(i === 2 ? 0xce82ff : daylight ? 0xfff4dd : 0xf2eaff);
+      eyes.color.set(i === 2 ? 0x78ffd3 : 0x57ffff);
+    },
+    record(on: boolean) {
+      playing = on;
+    },
+    collect(i: number) {
+      marks[i].coin.visible = false;
+    },
+    greet() {
+      greeted = last;
+      bot.position.copy(dock);
+      eyes.color.set(0x57ffff);
+    },
+    boot(v: number) {
+      desktop.color.setScalar(v);
+      eyes.color.setScalar(v);
+      (screens.find((m) => m.userData.index === 1)!.material as T.MeshBasicMaterial).color.setScalar(v);
+    },
     poses,
     mark(visited: Set<string>) {
       leds.forEach((m, i) => m.color.set(visited.has(stations[i].id) ? 0x52ffbb : 0xff9851));
     },
-    update(t: number) {
+    update(t: number, camera: T.PerspectiveCamera) {
+      const goal = automatic ? cycle() : Number(daylight);
+      if (reduced && goal !== sun) setLight(goal);
       clock.paint();
+      greeting.visible = t - greeted < 2.85;
       heart.visible = affection > 0;
       if (heart.visible) {
         heartMaterial.opacity = reduced ? 1 : Math.min(1, affection * 3);
@@ -1008,8 +1489,7 @@ export function room(scene: T.Scene, reduced: boolean) {
       }
       if (!reduced) {
         const dt = Math.min(0.1, Math.max(0, t - last));
-        if (sun !== Number(daylight))
-          setLight(T.MathUtils.clamp(sun + (daylight ? 1 : -1) * dt * 0.89, 0, 1));
+        if (sun !== goal) setLight(sun + T.MathUtils.clamp(goal - sun, -dt * 0.89, dt * 0.89));
         prompt.paint(t);
         pet.update(t, affection);
         jet.position.x = ((t * 0.68 + 2.1) % 15) - 7;
@@ -1026,15 +1506,17 @@ export function room(scene: T.Scene, reduced: boolean) {
         phone.map?.dispose();
         phone.map = artwork(4);
       }
-      if (reduced) return;
+      if (reduced) {
+        surroundings(t, camera);
+        return;
+      }
       wisps.forEach((w, i) => {
         const u = (t * 0.57 + i / 3) % 1;
         w.position.set(-0.94 + 0.038 * Math.sin(5 * u + i), 1.155 + u * 0.29, -1.65);
         w.material.opacity = 0.23 * Math.sin(u * Math.PI);
         w.rotation.z = 0.24 * Math.cos(6 * u + i);
       });
-      bot.position.y = 1.074 + 0.02 * Math.sin(t * 2.2);
-      bot.rotation.y = -0.23 + 0.205 * Math.sin(t * 1.46);
+      surroundings(t, camera);
       bot.rotation.z = 0.088 * Math.sin(t * 1.71);
       pupils.forEach((p) => (p.scale.y = 0.12 + 0.88 * Math.min(1, Math.abs((t % 4.33) - 2) * 13)));
       signals.forEach((m, i) =>
@@ -1049,6 +1531,9 @@ export function room(scene: T.Scene, reduced: boolean) {
       last = t;
     },
     dispose() {
+      aurora.dispose();
+      environment.dispose();
+      skyline.dispose();
       dust.geometry.dispose();
       dust.material.dispose();
       skyLight.shadow.dispose();

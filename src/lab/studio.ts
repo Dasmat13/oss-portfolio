@@ -1,3 +1,4 @@
+export const tokens=[0,1,2,6,15]
 import * as T from 'three';
 import { surface } from './surfaces';
 import { METRICS, PROFILE } from '../data/portfolioData';
