@@ -137,7 +137,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       <canvas
         ref={ref}
         tabIndex={0}
-        aria-label="First-person lab. Drag to look, WASD to walk, scroll to cycle through screens, Enter to open."
+        aria-label="First-person room. Drag to look, WASD to walk, scroll to cycle through screens, Enter to open."
       />
       {boarding && (
         <Arrival
@@ -164,7 +164,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
             >
               <span>DH</span>
               <div>
-                Dasmat Hansda<small>ORBITAL LAB &nbsp; / &nbsp; 02</small>
+                Dasmat Hansda<small>NIGHT SHIFT &nbsp; / &nbsp; 02</small>
               </div>
             </button>
             <div className="visited">
@@ -199,7 +199,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
               <LayoutGrid size={17} /> Stations
             </button>
           </header>
-          {status === 'loading' && <div className="boot">Initializing lab…</div>}
+          {status === 'loading' && <div className="boot">Setting up the desk…</div>}
           {!show && status === 'live' && (
             <>
               {visited.size === 8 && (
@@ -252,7 +252,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
           {show && (
             <section className="directory">
               <header>
-                <h1>Lab stations</h1>
+                <h1>Inside the room</h1>
                 {status === 'live' && (
                   <button aria-label="Close stations" onClick={() => setMenu(false)}>
                     <X />
@@ -262,7 +262,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
               <p>
                 {status === 'fallback'
                   ? '3D is unavailable on this device. All eight stations are accessible here.'
-                  : 'Open a screen or return to the lab to explore on foot.'}
+                  : 'Choose a section or return to the room to explore on foot.'}
               </p>
               <div>
                 {stations.map((s, i) => (
@@ -338,7 +338,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   )}
                 </>
               )}
-              <button onClick={land}>Return to lab</button>
+              <button onClick={land}>Return to room</button>
             </section>
           )}
         </>

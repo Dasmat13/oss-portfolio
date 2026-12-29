@@ -883,3 +883,32 @@
     gap: 3px;
   }
 }
+.control-plane:has(.cluster[data-ready]) .scenery i:first-child {
+  background-image: url(./art/storm.webp);
+}
+.lab .control-plane .cluster {
+  --size: min(54vw, 77vh);
+  width: var(--size);
+  height: var(--size);
+  inset: 37% auto auto 73%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+.lab .control-plane[data-step='0'] .cluster[data-ready] {
+  opacity: 1;
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .lab .control-plane .cluster {
+    --size: min(89vw, 40vh);
+    left: 64%;
+    top: 22%;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .lab .control-plane .cluster {
+    --size: 70vh;
+    left: 75%;
+    top: 40%;
+  }
+}
