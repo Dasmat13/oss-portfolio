@@ -23,7 +23,7 @@ function Trace({ open }: Reader) {
   return (
     <>
       <div className="copy">
-        <small>01 &nbsp; / &nbsp; whystuck · Go</small>
+        <small>02 &nbsp; / &nbsp; whystuck · Go</small>
         <h2>
           Why is this job <em>still waiting?</em>
         </h2>
@@ -81,7 +81,7 @@ function Redact({ open }: Reader) {
   return (
     <>
       <div className="copy">
-        <small>02 &nbsp; / &nbsp; wiretrim · Go</small>
+        <small>03 &nbsp; / &nbsp; wiretrim · Go</small>
         <h2>
           What leaves <em>my machine?</em>
         </h2>
@@ -178,7 +178,7 @@ function Upstream({ inspect, open }: Reader) {
   return (
     <>
       <div className="copy">
-        <small>03 &nbsp; / &nbsp; Upstream contributions</small>
+        <small>04 &nbsp; / &nbsp; Upstream contributions</small>
         <h2>
           Inside the <em>source.</em>
         </h2>
@@ -259,7 +259,7 @@ function Review({ inspect, open }: Reader) {
   return (
     <>
       <div className="copy">
-        <small>04 &nbsp; / &nbsp; Kubespray · Cilium</small>
+        <small>05 &nbsp; / &nbsp; Kubespray · Cilium</small>
         <h2>
           Contributor <em>to reviewer.</em>
         </h2>
@@ -310,7 +310,7 @@ function Contact({ open }: Reader) {
   }
   return (
     <div className="copy">
-      <small>05 &nbsp; / &nbsp; Rourkela, India</small>
+      <small>06 &nbsp; / &nbsp; Rourkela, India</small>
       <h2>
         What are <em>you building?</em>
       </h2>

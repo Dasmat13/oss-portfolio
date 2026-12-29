@@ -1,0 +1,290 @@
+:root,
+:root[data-theme='light'] {
+  --serif: Georgia, 'Times New Roman', serif;
+  --display: 'Chakra Petch', var(--font-sans);
+  --ui: var(--display);
+  --bg: #130e22;
+  --bg-surface: #21182f;
+  --bg-subtle: #30223f;
+  --bg-hover: #412d4d;
+  --text: #fff6e1;
+  --text-secondary: #e1cfcd;
+  --text-muted: #beacbb;
+  --border: #ffffff21;
+  --border-strong: #e6b99763;
+  --accent: #ffdc94;
+  --flame: #ffdc94;
+  --merged: #e2afee;
+  --open: #7fe4c1;
+  --closed: #ff9b8c;
+  --glass: #1b112dea;
+  --edge: #ffdc9a59;
+  --cover: url('./art/voyage.webp');
+}
+:focus-visible {
+  outline-color: var(--accent);
+}
+.lab .flight-top {
+  background: linear-gradient(#110923eb, transparent);
+}
+.lab .flight-bottom {
+  background: linear-gradient(transparent, #110923eb);
+}
+.lab :is(.flight-top, .flight-bottom, .sortie, .touch-pad, .directory) button:not(.lab-brand),
+.terminal > header button,
+.terminal nav button,
+.terminal .chip-row button,
+.lab .approach button {
+  color: var(--text);
+  border-radius: 40px;
+  border: 1px solid var(--edge);
+  background: #1a122bca;
+  backdrop-filter: blur(14px);
+}
+.lab :is(.flight-top, .flight-bottom, .sortie, .touch-pad, .directory) button:not(.lab-brand):hover,
+.lab .flight-top .index-btn,
+.lab .sortie button.launch,
+.terminal nav button[aria-current='page'],
+.terminal .chip-row button[aria-pressed='true'],
+.terminal > header button:hover,
+.terminal nav button:hover {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  clip-path: none;
+}
+.lab .flight-top .lab-brand span {
+  display: grid;
+  place-items: center;
+  border-color: var(--edge);
+  background: #261637c9;
+  border-radius: 50%;
+  color: var(--accent);
+  height: 42px;
+  width: 42px;
+}
+.lab .flight-top .lab-brand {
+  font: normal 21px var(--serif);
+}
+.lab .lab-brand small,
+.lab .launch-flight svg,
+.lab .sortie small,
+.lab .control-bar .enter,
+.lab .desk-hint,
+.lab .approach span,
+.lab .cockpit strong {
+  color: var(--accent);
+}
+.lab .visited .found {
+  background: var(--accent);
+  box-shadow: 0 0 7px #ffbf5099;
+}
+.lab .instructions span,
+.lab .enter small,
+.lab .desk-hint,
+.lab .os-toast,
+.lab .approach,
+.lab .cockpit {
+  background: var(--glass);
+  color: var(--text);
+  border-color: var(--edge);
+}
+.lab .reticle {
+  box-shadow:
+    0 0 0 4px #1a092c66,
+    0 0 12px #ffce6e;
+}
+.lab .directory,
+.lab .sortie,
+.terminal,
+.palette-modal,
+.drawer-panel {
+  background: linear-gradient(140deg, #291b37, #151022 72%);
+  color: var(--text);
+  border-color: var(--edge);
+  box-shadow: 0 24px 80px #0a041a99;
+}
+.lab .directory,
+.lab .sortie,
+.terminal {
+  border-radius: 22px;
+}
+.lab .directory,
+.lab .sortie {
+  background:
+    linear-gradient(155deg, #190e25ed 20%, #291937df 65%, #1b1129ed),
+    var(--cover) center/cover;
+}
+.lab .directory > div button {
+  border-radius: 15px;
+  background: #24182d88;
+  font: 400 clamp(17px, 2vw, 24px) var(--serif);
+}
+.lab .directory > div button small {
+  color: var(--accent) !important;
+  font: 600 10px var(--display);
+  letter-spacing: 0.14em;
+}
+.lab .directory > div button:hover small {
+  color: inherit !important;
+}
+.lab .directory h1,
+.lab .sortie h2,
+.terminal :is(.section-title, .hero h1, .station-banner strong, .case-study h2),
+.lab .os-content h2,
+.drawer-panel h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+.lab .directory h1 {
+  font-size: clamp(28px, 3vw, 43px);
+}
+.terminal-shade,
+.drawer-backdrop,
+.palette-backdrop {
+  background: #11082088;
+  backdrop-filter: blur(14px);
+}
+.terminal > header strong {
+  font: 600 12px var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.terminal .station-banner,
+.terminal .intro-wrapper .hero {
+  background:
+    linear-gradient(90deg, #1c132ecc, transparent 90%),
+    var(--cover) center 85% / cover;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.terminal .intro-wrapper .hero {
+  background:
+    linear-gradient(90deg, #20112df7, #181326cd),
+    var(--cover) center 85% / cover;
+  padding: clamp(16px, 2vw, 30px);
+}
+.terminal .station-banner:before {
+  background: linear-gradient(90deg, #1a0e26a6, transparent 70%);
+}
+.terminal .station-banner span,
+.terminal .case-study small {
+  color: var(--accent);
+  font: 600 11px var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.terminal .station-banner canvas {
+  position: absolute;
+  right: 1%;
+  height: 110%;
+  aspect-ratio: 1;
+  width: auto;
+  cursor: pointer;
+}
+.terminal .station-banner strong {
+  font-size: clamp(24px, 3vw, 46px);
+  margin-top: 7px;
+}
+.terminal .section-title {
+  font-size: clamp(26px, 2.7vw, 38px);
+}
+.terminal .case-study article,
+.terminal .logo-grid div,
+.terminal .heatmap-card,
+.terminal .numbers {
+  background: #35223e80;
+  border-color: var(--edge);
+}
+.terminal .case-study p,
+.terminal .case-study article button,
+.terminal .hero .bio {
+  color: var(--text-secondary);
+}
+.terminal .case-study article button,
+.terminal .hero .role {
+  color: var(--accent);
+}
+.terminal .hero .explore {
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 40px;
+}
+.terminal .hero .social {
+  border-radius: 40px;
+}
+.terminal .heatmap-cell.lvl-0 {
+  background: #473053;
+}
+.terminal .heatmap-cell.lvl-1 {
+  background: #895075;
+}
+.terminal .heatmap-cell.lvl-2 {
+  background: #c36d7b;
+}
+.terminal .heatmap-cell.lvl-3 {
+  background: #ff996b;
+}
+.terminal .heatmap-cell.lvl-4 {
+  background: #ffdc94;
+}
+@media (max-width: 670px) {
+  .terminal .station-banner canvas {
+    height: 86%;
+    right: 0;
+  }
+  .terminal .station-banner span {
+    letter-spacing: 0.08em;
+    font-size: 10px;
+  }
+  .terminal .station-banner strong {
+    font-size: 22px;
+  }
+  .lab .flight-top .lab-brand {
+    font-size: 16px;
+  }
+  .lab .directory {
+    padding: 17px;
+  }
+  .lab .directory > div button {
+    padding: 10px;
+  }
+}
+.lab .flight-top button.index-btn:not(.lab-brand) {
+  background: var(--accent);
+  color: var(--bg);
+}
+.lab .directory > div button:not(.lab-brand) {
+  border-radius: 15px;
+}
+.lab .directory {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+.terminal .hero .cluster {
+  filter: hue-rotate(-122deg) saturate(0.77);
+}
+@media (max-width: 740px) {
+  .lab .lab-brand span {
+    display: none;
+  }
+  .terminal-shade .terminal {
+    border-radius: 0;
+  }
+  .terminal > header strong {
+    font-size: 10px;
+    letter-spacing: 0.09em;
+  }
+  .terminal .hero .actions {
+    flex-wrap: wrap;
+  }
+  .terminal .hero .affiliations {
+    flex-wrap: wrap;
+  }
+  .terminal .hero .explore {
+    font-size: 12px;
+  }
+}

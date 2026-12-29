@@ -46,7 +46,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [voyage, setVoyage] = useState(false);
   const [app, setApp] = useState<App | null>(null);
   const [found, foundSet] = useState<number[]>([]);
-  const [theme, style] = useState(0);
+  const [theme, style] = useState(3);
   const [intro, setIntro] = useState(false);
   const [notice, say] = useState('');
   const stop = useRef<(() => void) | null>(null);
@@ -240,7 +240,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       )}
       {intro && !boarding && (
         <div className="approach">
-          <span>DH / STUDIO 13</span>
+          <span>Approaching Studio 13</span>
           <button
             onClick={() => {
               engine.current?.skip();
@@ -265,7 +265,8 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
             theme={theme}
             setTheme={(i) => {
               style(i);
-              engine.current?.theme(i);
+              if (i === 3) engine.current?.clockMode();
+              else engine.current?.theme(i);
             }}
             record={record}
             playing={playing}
@@ -291,11 +292,11 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                 setBoarding(true);
                 setMenu(false);
               }}
-              aria-label="Title screen"
+              aria-label="Return to sailing homepage"
             >
               <span>DH</span>
               <div>
-                Dasmat Hansda<small>NIGHT SHIFT &nbsp; / &nbsp; 02</small>
+                Dasmat Hansda<small>RETURN TO SEA</small>
               </div>
             </button>
             <div className="visited">

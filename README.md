@@ -2,13 +2,13 @@
 
 Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go systems engineering work at [dasmat13.github.io/oss-portfolio](https://dasmat13.github.io/oss-portfolio/).
 
-## Control Plane
+## Sailing homepage
 
-Scroll, swipe or use the arrow keys to move through six chapters. **Follow the trace** starts an illustrative whystuck diagnosis. The next chapter shows wiretrim masking fictional values. Both demos run in the browser with sample data.
+Scroll, swipe or use the arrow keys to move through six chapters. **Set sail** starts an illustrative whystuck diagnosis. The next chapter shows wiretrim masking fictional values. Both demos run in the browser with sample data.
 
 The upstream view draws one block per merged PR in the synced dataset. Select a repository to highlight its blocks and inspect a change. The reviewer timeline links directly to the underlying PRs.
 
-## Night Shift
+## Studio
 
 Choose **3D room** for the city fly-in and first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
 
@@ -22,7 +22,7 @@ Walk around the desk with WASD and drag to look around. On a phone, use the dire
 - Visit station 8 and tap the sleeping cat on the sofa.
 - Open the notebook for projects, the badge for your passport, or the small network rack for the Kubernetes simulator.
 
-Tap the rotating server cluster on the homepage to separate its nodes. The room uses Three.js and WebGL 2. The directory works without WebGL. Technology marks come from Devicon and Simple Icons and belong to their respective owners.
+Tap the rotating server cluster in Tech stack to separate its nodes. The room uses Three.js and WebGL 2. The directory works without WebGL. Technology marks come from Devicon and Simple Icons and belong to their respective owners.
 
 ## DasmatOS
 
@@ -41,7 +41,7 @@ Room lighting follows India Standard Time on entry. Use the clock to override it
 
 ## Sailing route
 
-Click the framed mural above the sofa or choose **Stations → Set sail**. Swipe, scroll, use the arrows or select one of the four diamonds to move between stories. Each story opens an existing portfolio section. Close the section to return to the same stop. Select **Room** or press Escape to leave the voyage. The sea and ship load on demand and respect reduced motion.
+Click the framed mural above the sofa or choose **Stations → Set sail**. Swipe, scroll, use the arrows or select one of the four diamonds to move between stories. Each story opens an existing portfolio section. Close the section to return to the same stop. Select **Room** or press Escape to leave the voyage. The homepage and mural share a sunset ocean and respect reduced motion. Choose the name on the upper left in the room to return home.
 
 ## Flight deck
 

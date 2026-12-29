@@ -174,15 +174,18 @@ export function ocean(canvas: HTMLCanvasElement) {
   const fleck = new T.Object3D();
   scene.add(froth);
   const palette = [0xffffff, 0xa8dfff, 0xffb683, 0xbb94ff].map((c) => new T.Color(c));
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce =
+    !canvas.hasAttribute('data-paused') && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let t = 0,
     last = 0,
     frame = 0,
     port = 0,
     angle = -0.84;
+  let drawn = false;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
+    drawn = false;
     renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -196,7 +199,9 @@ export function ocean(canvas: HTMLCanvasElement) {
     frame = requestAnimationFrame(draw);
     const dt = Math.min(0.065, (now - last) * 0.001);
     last = now;
-    if (document.hidden) return;
+    if (document.hidden || canvas.closest('[inert]')) return;
+    const frozen = canvas.dataset.paused === 'true';
+    if (frozen && drawn && sunset.image) return;
     if (!reduce) t += dt;
     const ease = reduce ? 1 : 1 - Math.exp(-dt * 2.1);
     angle += ([-0.84, 0.48, -1.19, 0.86][port] - angle) * ease;
@@ -237,6 +242,7 @@ export function ocean(canvas: HTMLCanvasElement) {
       );
     });
     renderer.render(scene, camera);
+    drawn = !!sunset.image;
   }
   frame = requestAnimationFrame(draw);
   return {

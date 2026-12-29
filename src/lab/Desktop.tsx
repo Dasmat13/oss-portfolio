@@ -25,6 +25,7 @@ import {
   ALL_PULL_REQUESTS,
 } from '../data/portfolioData';
 import { stack } from './stack';
+import sunset from './art/voyage.webp';
 import city from './art/city.webp';
 import dawn from './art/morning.webp';
 import space from './art/nebula.webp';
@@ -441,7 +442,7 @@ export function Desktop(p: Props) {
                 </span>
               ))}
             </div>
-            {['Night', 'Sunrise', 'Aurora'].map((name, i) => (
+            {['Night', 'Sunrise', 'Aurora', 'Voyage'].map((name, i) => (
               <button
                 key={name}
                 aria-pressed={p.theme === i}
@@ -469,7 +470,7 @@ export function Desktop(p: Props) {
     <div
       className="dasmat"
       style={{
-        backgroundImage: 'linear-gradient(#12122e44,#0d112891),url(' + [city, dawn, space][p.theme] + ')',
+        backgroundImage: 'linear-gradient(#12122e44,#0d112891),url(' + [city, dawn, space, sunset][p.theme] + ')',
       }}
     >
       <header>

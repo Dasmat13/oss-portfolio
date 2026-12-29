@@ -4,7 +4,7 @@
   background: center/cover;
   z-index: 12;
   isolation: isolate;
-  color: #ecf4ff;
+  color: #fff6dc;
   font:
     15px/1.55 var(--font-sans),
     sans-serif;
@@ -26,7 +26,7 @@
 .dasmat > header,
 .dasmat > nav {
   position: absolute;
-  background: #0c0d20cc;
+  background: #1e1133cf;
   backdrop-filter: blur(24px);
   z-index: 30;
 }
@@ -55,16 +55,16 @@
     600 13px var(--font-sans),
     sans-serif;
   transition: background 0.15s;
-  color: #f4fcff;
-  border: 1px solid #c6d2ff29;
-  background: #bacfff12;
+  color: #fff6dc;
+  border: 1px solid #ffdb9747;
+  background: #ffe3a512;
   cursor: pointer;
   vertical-align: middle;
 }
 .lab .dasmat button:hover,
 .lab .dasmat button[aria-pressed='true'] {
-  background: #a1dfff32;
-  border-color: #7be4ff99;
+  background: #ffbd6130;
+  border-color: #ffdc94bd;
 }
 .lab .dasmat button:disabled {
   opacity: 0.4;
@@ -105,7 +105,7 @@
   height: min(72dvh, 700px, 100%);
   border-radius: 18px;
   border: 1px solid #cddaff45;
-  background: #111525fc;
+  background: #1b1329f7;
   box-shadow: 0 24px 94px #01051499;
   overflow: hidden;
   display: flex;
@@ -119,7 +119,7 @@
   cursor: move;
   touch-action: none;
   padding: 7px 14px 7px 20px;
-  background: #22283b;
+  background: #362342;
   font-size: 14px;
   user-select: none;
 }
@@ -141,7 +141,7 @@
 .os-content small {
   display: block;
   letter-spacing: 0.09em;
-  color: #75e6d2;
+  color: #ffdc94;
   font: 600 11px/1.5 monospace;
   margin-bottom: 8px;
 }
@@ -152,7 +152,7 @@
   margin: 8px 0 15px;
 }
 .os-content p {
-  color: #bcc5df;
+  color: #e1cfcd;
   margin: 14px 0;
 }
 .os-content pre,
@@ -165,14 +165,14 @@
   color: #a6fbd7;
 }
 .os-content pre {
-  background: #090e1a;
+  background: #130d20;
   padding: 14px;
   border-radius: 10px;
 }
 .os-content input,
 .os-content select {
   padding: 7px;
-  background: #0a0e1d;
+  background: #130d20;
   border: 1px solid #92bfdf42;
   border-radius: 7px;
   max-width: 100%;
@@ -190,7 +190,7 @@
   min-width: 0;
 }
 .os-content:has(.os-shell) {
-  background: #090e1a;
+  background: #130d20;
 }
 .os-shell pre {
   padding: 0;
@@ -205,7 +205,7 @@
   font-size: 28px;
   flex: 1;
   padding: 16px;
-  background: #222943;
+  background: #362441;
   border-radius: 14px;
 }
 .os-explorer {
@@ -230,7 +230,7 @@
   font-size: 12px;
 }
 .os-explorer article span {
-  color: #8194a9;
+  color: #cdb7bc;
 }
 .os-bar {
   display: grid;
@@ -240,7 +240,7 @@
   font-size: 13px;
 }
 .os-bar i {
-  background: linear-gradient(90deg, #479adf, #67eac4);
+  background: linear-gradient(90deg, #dd7684, #ffdc94);
   height: 8px;
   border-radius: 12px;
 }

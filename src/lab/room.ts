@@ -1547,6 +1547,10 @@ export function room(scene: T.Scene, reduced: boolean) {
     switches,
     weather,
     clockMode() {
+      theme = 0;
+      cityMaterial.map = skyline;
+      ambient.color.set(0xf2eaff);
+      eyes.color.set(0x57ffff);
       automatic = true;
       storm = false;
       setLight(cycle());
