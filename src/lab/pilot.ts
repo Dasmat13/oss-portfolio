@@ -183,7 +183,7 @@ export function pilot(
   const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b));
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
-    const elapsed = (now - last) / 1000;
+    const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(0.065, elapsed);
     last = now;
     if (paused) return;
