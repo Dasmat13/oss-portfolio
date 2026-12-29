@@ -1,3 +1,4 @@
+import muralUrl from './art/one-piece.webp';
 import { latte, deskPrint, keyLight, padScreen } from './workbench';
 import type { Action } from './Desktop';
 import { stack } from './stack';
@@ -123,7 +124,13 @@ export function room(scene: T.Scene, reduced: boolean) {
           0.014
         ).rotation.z = Math.PI / 2;
     }
-    const m = new T.MeshBasicMaterial({ map: artwork(id) });
+    const map = id === 7 ? new T.TextureLoader().load(muralUrl) : artwork(id);
+    if (id === 7) {
+      map.colorSpace = T.SRGBColorSpace;
+      map.anisotropy = 4;
+      box(p, walnut, 0, 0, -0.009, w + 0.115, h + 0.125, 0.068, 0.012);
+    }
+    const m = new T.MeshBasicMaterial({ map });
     if (id === 4) phone = m;
     link(place(p, plane, m, 0, 0, 0.033, w, h, 1), id);
     led(p, id, 0, -h / 2 - (id === 4 ? 0.006 : 0.017), 0.034);
@@ -624,7 +631,7 @@ export function room(scene: T.Scene, reduced: boolean) {
   display(2, -3.55, 1.8, 0.2, 2.18, 1.24, Math.PI / 2);
   display(3, -3.55, 1.85, 1.93, 1.06, 0.61, Math.PI / 2);
   display(6, 3.55, 1.8, 0.56, 2.35, 1.33, -Math.PI / 2);
-  display(7, 0, 1.95, 3.54, 2.25, 1.275, Math.PI);
+  display(7, 0, 1.95, 3.54, 2.25, 1.266, Math.PI);
   for (const s of [-1, 1]) {
     for (const y of [0.75, 2.74]) {
       box(scene, walnut, s * 3.38, y, 0.6, 0.45, 0.072, 4.3);

@@ -442,6 +442,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                     'Laptop view',
                     'Coffee break',
                     'Macro pad',
+                    'One Piece',
                   ].map((name, i) => (
                     <button
                       key={name}
