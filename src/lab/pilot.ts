@@ -15,7 +15,7 @@ export function pilot(
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(62, 1, 0.055, 120);
   camera.rotation.order = 'YXZ';
-  const { screens, poses, dispose, update, mark } = room(scene);
+  const { screens, switches, poses, dispose, update, mark } = room(scene);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let yaw = 0,
     pitch = 0,
@@ -56,7 +56,7 @@ export function pilot(
   }
   function home() {
     transit = false;
-    camera.position.set(0, 1.89, camera.aspect < 0.86 ? 0.94 : Math.max(0.38, 3.95 / camera.aspect - 1.98));
+    camera.position.set(0, 1.89, camera.aspect < 0.86 ? 0.94 : Math.max(0.61, 4.34 / camera.aspect - 1.98));
     yaw = 0;
     pitch = -0.205;
     focus = 0;
@@ -70,7 +70,7 @@ export function pilot(
     const [x, y, z, tx, ty, tz] = poses[focus];
     destination.set(x, y, z);
     const delta = new T.Vector3(tx, ty, tz).sub(destination);
-    if (camera.aspect < 0.86) destination.addScaledVector(delta, -0.62);
+    if (camera.aspect < 0.86) destination.addScaledVector(delta, focus === 7 ? -0.39 : -0.62);
     targetYaw = Math.atan2(-delta.x, -delta.z);
     targetYaw += Math.round((yaw - targetYaw) / (2 * Math.PI)) * 2 * Math.PI;
     targetPitch = Math.atan2(delta.y, Math.hypot(delta.x, delta.z));
@@ -105,7 +105,7 @@ export function pilot(
       canvas.style.cursor = id == null ? 'grab' : 'pointer';
       hint.hidden = id == null || e.pointerType === 'touch';
       if (id != null) {
-        hint.textContent = stations[id].name + '  ↗';
+        hint.textContent = id < 0 ? switches[-id - 1].label : stations[id].name + '  ↗';
         hint.style.left = Math.min(innerWidth - 175, e.clientX + 16) + 'px';
         hint.style.top = Math.min(innerHeight - 60, e.clientY + 15) + 'px';
       }
@@ -123,12 +123,20 @@ export function pilot(
       canvas.style.cursor = 'grabbing';
     }
   }
+  function changeRoom(i: number) {
+    switches[i].toggle();
+    chime(i + 1);
+  }
   function up(e: PointerEvent) {
     const click = drag && drag.distance <= 5;
     drag = null;
     canvas.style.cursor = 'grab';
     if (!click) return;
     const hit = point(e.clientX, e.clientY);
+    if (hit != null && hit < 0) {
+      changeRoom(-hit - 1);
+      return;
+    }
     if (hit != null) {
       travel(hit);
       choose(hit);
@@ -149,6 +157,10 @@ export function pilot(
     if (!run && k === 'enter' && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) {
       e.preventDefault();
       choose(focus);
+    }
+    const toggle = ['l', 'r', 'b'].indexOf(k);
+    if (!run && !e.repeat && toggle >= 0) {
+      changeRoom(toggle);
     }
     if (!run && k === 'home') home();
     if (!run && /^[1-8]$/.test(k)) travel(Number(k) - 1);
@@ -209,7 +221,7 @@ export function pilot(
     camera.updateMatrixWorld();
     if (!transit) {
       const hit = point(canvas.clientWidth / 2, canvas.clientHeight / 2);
-      const closest = hit ?? focus;
+      const closest = hit != null && hit >= 0 ? hit : focus;
       if (closest !== focus) {
         focus = closest;
         highlight(focus);
@@ -255,6 +267,7 @@ export function pilot(
       home();
       canvas.style.cursor = 'grab';
     },
+    changeRoom,
     travel,
     home,
     mark,

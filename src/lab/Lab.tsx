@@ -16,7 +16,7 @@ import {
   Search,
   LayoutGrid,
   RotateCcw,
-  X
+  X,
 } from 'lucide-react';
 import { stations } from './stations';
 import type { pilot } from './pilot';
@@ -262,7 +262,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
               <p>
                 {status === 'fallback'
                   ? '3D is unavailable on this device. All eight stations are accessible here.'
-                  : 'Choose a section or return to the room to explore on foot.'}
+                  : 'Try the robot (B), desk lamp (L) and rainy window (R).'}
               </p>
               <div>
                 {stations.map((s, i) => (
@@ -281,6 +281,21 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   </button>
                 ))}
               </div>
+              {status === 'live' && (
+                <nav aria-label="Room controls" className="room-options">
+                  {['Desk lamp', 'Rain', 'Desktop'].map((label, i) => (
+                    <button
+                      key={label}
+                      onClick={() => {
+                        engine.current?.changeRoom(i);
+                        setMenu(false);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              )}
             </section>
           )}
         </div>

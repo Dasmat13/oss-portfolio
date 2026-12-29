@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { stack } from './stack';
 import { FEATURED_PROJECTS, METRICS, PROFILE } from '../data/portfolioData';
+import projects from './art/projects.webp';
 import dawn from './art/dawn.webp';
 
 export function artwork(id: number) {
@@ -108,17 +109,31 @@ export function artwork(id: number) {
     text('@' + PROFILE.handle, 600, 1435, 81, '#ffe9cc');
     rect(350, 2212, 500, 23, 'white', 20);
   } else if (id === 2) {
-    rect(0, 0, 1200, 680, '#eee0c4');
-    text('Project sketches', 58, 108, 65, '#262643', 'Georgia');
-    FEATURED_PROJECTS.slice(0, 3).forEach(({ title }, i) => {
-      const x = 46 + 380 * i;
-      rect(x + 8, 190, 350, 416, '#c0ae90');
-      rect(x, 178, 350, 416, ['#fac76d', '#94dacc', '#ee9a92'][i]);
-      rect(x + 110, 153, 130, 48, '#fffbeeaa');
-      text('0' + (i + 1), x + 28, 277, 50, '#443844');
-      text(title, x + 22, 372, 35, '#20203d');
-      icon([5, 4, 15][i], x + 26, 440, 86);
+    rect(0, 0, 1200, 680, '#ac7347');
+    for (let i = 0; i < 60000; i++)
+      rect(
+        Math.random() * 1200,
+        Math.random() * 680,
+        Math.random() * 6,
+        Math.random() * 4,
+        i % 2 ? '#ffcf9928' : '#301c1c3a'
+      );
+    rect(33, 25, 686, 82, '#251d1b');
+    text('FROM MY WORKBENCH', 60, 82, 48, '#ffe5bd');
+    const img = new Image();
+    FEATURED_PROJECTS.slice(0, 3).forEach(({ title, tech }, i) => {
+      const x = 41 + 380 * i;
+      rect(x + 8, 146, 354, 501, '#36232077');
+      rect(x, 137, 354, 501, '#fff5db');
+      text(title, x + 19, 544, 34, '#241e25', 'Arial');
+      text(tech[0], x + 19, 596, 27, '#97512f');
     });
+    img.onload = () => {
+      for (let i = 0; i < 3; i++)
+        g.drawImage(img, (i * img.width) / 3, 0, img.width / 3, img.height, 58 + i * 380, 174, 320, 320);
+      t.needsUpdate = true;
+    };
+    img.src = projects;
   } else if (id === 3) {
     rect(0, 0, 1200, 680, '#fff4e3');
     rect(28, 28, 1144, 624, '#ad8941');

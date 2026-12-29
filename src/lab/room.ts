@@ -2,6 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { artwork } from './screens';
 import { stations } from './stations';
+import { badge, bookshelf, print, skylineDesktop } from './studio';
 import woodUrl from './art/walnut.webp';
 import { surface, keyLabels, condensation, fanMesh, note, textile } from './surfaces';
 import city from './art/city.webp';
@@ -13,12 +14,12 @@ export function room(scene: T.Scene) {
   const poses = [
     [0, 1.61, -0.54, 0, 1.5, -2.1],
     [-0.77, 1.52, -0.58, -1.39, 1.51, -1.91],
-    [-1.52, 1.62, 0.2, -3.6, 1.8, 0.2],
+    [-1.12, 1.61, 0.2, -3.6, 1.71, 0.2],
     [-1.97, 1.65, 1.93, -3.6, 1.85, 1.93],
     [0.48, 1.31, -0.71, 0.87, 1.06, -1.69],
     [0.93, 1.49, -0.23, 1.61, 1.43, -2],
-    [1.42, 1.68, 0.56, 3.6, 1.8, 0.56],
-    [0, 1.72, 1.29, 0, 1.95, 3.56],
+    [1.05, 1.53, 0.56, 3.6, 1.66, 0.56],
+    [0, 1.52, 0.55, 0, 1.53, 3.56],
   ];
   const basic = (color: number) => new T.MeshBasicMaterial({ color });
   const ink = 0x141527,
@@ -140,7 +141,7 @@ export function room(scene: T.Scene) {
   });
   scene.background = new T.Color(0x181634);
   scene.add(new T.HemisphereLight(0xf2eaff, 0x524069, 0.66));
-  light(0xffab58, 3.85, -2.03, 1.62, -1.63, 3.3);
+  const reading = light(0xffab58, 3.85, -2.03, 1.62, -1.63, 3.3);
   light(0x9c46ff, 4.5, 1.53, 1.8, -2.74, 3.5);
   light(0x8cdcff, 0.86, 0, 1.3, -1.88, 1.8);
   light(0xff9970, 5, -2, 2.75, 1.12, 4.6);
@@ -166,7 +167,7 @@ export function room(scene: T.Scene) {
     box(scene, 0x302842, s * 3.7, 1.8, 0, 0.15, 3.6, 7.4);
     box(scene, s < 0 ? amber : violet, s * 3.55, 3.42, 0, 0.035, 0.04, 7.3);
   }
-  for (let i = 0; i < 21; i++) box(scene, oak, 3.5 - i * 0.115, 1.8, 3.56, 0.06, 3.6, 0.08);
+
   const skyline = new T.TextureLoader().load(city);
   skyline.colorSpace = T.SRGBColorSpace;
   place(scene, plane, new T.MeshBasicMaterial({ map: skyline }), 0.75, 1.37, -6, 13.6, 6.8, 1);
@@ -174,7 +175,7 @@ export function room(scene: T.Scene) {
   box(scene, ink, 0, 0.4, -3.52, 7.4, 0.8, 0.17);
   box(scene, metal, 0, 0.8, -3.48, 7.4, 0.08, 0.28);
   box(scene, ink, 0, 3.12, -3.52, 7.4, 0.065, 0.12);
-  place(
+  const glassDrops = place(
     scene,
     plane,
     new T.MeshBasicMaterial({ map: condensation(), transparent: true, opacity: 0.66, depthWrite: false }),
@@ -195,12 +196,11 @@ export function room(scene: T.Scene) {
     drops[i + 2] = drops[i + 5] = -3.64 - Math.random() * 0.5;
   }
   const rain = new T.BufferAttribute(drops, 3);
-  scene.add(
-    new T.LineSegments(
-      new T.BufferGeometry().setAttribute('position', rain),
-      new T.LineBasicMaterial({ color: 0xc8dfff, transparent: true, opacity: 0.34 })
-    )
+  const lines = new T.LineSegments(
+    new T.BufferGeometry().setAttribute('position', rain),
+    new T.LineBasicMaterial({ color: 0xc8dfff, transparent: true, opacity: 0.34 })
   );
+  scene.add(lines);
   // Workbench
   box(scene, walnut, 0, 0.8, -2.07, 4.86, 0.12, 1.55, 0.04);
   box(scene, violet, 0, 0.896, -2.79, 4.78, 0.025, 0.02);
@@ -470,10 +470,11 @@ export function room(scene: T.Scene) {
     c.fillStyle = '#58270542';
     for (let i = 0; i < 512; i += 6) c.fillRect(i, 0, 2, 256);
   });
-  place(
+  const shadeMaterial = new T.MeshBasicMaterial({ map: shade });
+  const shadeMesh = place(
     scene,
     new T.CylinderGeometry(0.112, 0.223, 0.312, 64),
-    new T.MeshBasicMaterial({ map: shade }),
+    shadeMaterial,
     -2.13,
     1.705,
     -1.82,
@@ -629,11 +630,210 @@ export function room(scene: T.Scene) {
       >
     );
   }
+  // Low-voltage lights draped between the window mullions.
+  const bulbGlow = haze(0xff9d43, 0.63),
+    filament = basic(0xffebaf);
+  for (let section = -2; section < 2; section++) {
+    const cord: [number, number, number][] = [];
+    for (let i = 0; i <= 10; i++) {
+      const x = 1.82 * (section + i / 10),
+        y = 2.996 - 0.319 * Math.sin((Math.PI * i) / 10);
+      cord.push([x, y, -3.375]);
+      if (i % 2 === 0) continue;
+      cyl(scene, ink, x, y - 0.024, -3.375, 0.019, 0.047);
+      place(scene, ball, filament, x, y - 0.074, -3.375, 0.028, 0.041, 0.028);
+      place(scene, plane, bulbGlow, x, y - 0.072, -3.334, 0.297, 0.297, 1);
+    }
+    wire(scene, cord, 0.006);
+  }
+  // Desktop companion. Its display switches the monitor between two desktops.
+  const bot = group(0.594, 1.074, -1.989, -0.23);
+  const porcelain = new T.MeshPhongMaterial({ color: 0xe6ddcf, specular: 0xeeeaff, shininess: 83 });
+  const eyes = basic(0x57ffff);
+  const face = box(bot, porcelain, 0, 0.041, 0, 0.252, 0.171, 0.16, 0.049);
+  box(bot, ink, 0, 0.04, 0.054, 0.221, 0.126, 0.076, 0.036);
+  const pupils: T.Mesh[] = [];
+  for (const side of [-1, 1]) {
+    pupils.push(box(bot, eyes, side * 0.048, 0.045, 0.094, 0.022, 0.052, 0.009, 0.004));
+    place(bot, tube, trim, side * 0.13, 0.037, 0, 0.043, 0.018, 0.043).rotation.z = Math.PI / 2;
+    place(bot, ball, porcelain, side * 0.055, -0.106, 0.026, 0.043, 0.024, 0.049);
+  }
+  cyl(bot, alloy, 0, -0.065, 0, 0.043, 0.055);
+  cyl(bot, alloy, 0.072, 0.153, 0, 0.005, 0.063);
+  place(bot, ball, eyes, 0.072, 0.19, 0, 0.014, 0.014, 0.014);
+  cyl(scene, alloy, 0.594, 0.877, -1.989, 0.127, 0.032);
+  cyl(scene, ice, 0.594, 0.895, -1.989, 0.114, 0.004);
+  const desktop = screens.find((s) => s.userData.index === 0)!.material as T.MeshBasicMaterial;
+  const wallpaper = desktop.map!,
+    cityArt = skylineDesktop();
+  let alternate = false,
+    wet = true,
+    lit = true;
+  const switches = [
+    {
+      label: 'Desk lamp · L',
+      toggle() {
+        lit = !lit;
+        reading.intensity = lit ? 3.85 : 0;
+        shadeMaterial.color.set(lit ? 0xffffff : 0x392d2d);
+        lamp.opacity = lit ? 0.45 : 0;
+      },
+    },
+    {
+      label: 'Rain · R',
+      toggle() {
+        wet = !wet;
+        lines.visible = wet;
+        glassDrops.visible = wet;
+      },
+    },
+    {
+      label: 'Switch desktop · B',
+      toggle() {
+        alternate = !alternate;
+        desktop.map = alternate ? cityArt : wallpaper;
+        eyes.color.set(alternate ? 0xffab4e : 0x57ffff);
+      },
+    },
+  ];
+  link(shadeMesh, -1);
+  link(glassDrops, -2);
+  link(face, -3);
+  link(journal.children[0] as T.Mesh, 2);
+  // A clipped contributor badge and a loop of fabric lanyard.
+  const pass = group(-1.253, 0.871, -1.477, -0.32);
+  box(pass, ink, 0, 0, 0, 0.136, 0.009, 0.196, 0.004);
+  place(pass, plane, badge(), 0, 0.006, 0, 0.128, 0.183, 1).rotation.x = -Math.PI / 2;
+  box(pass, alloy, 0, 0.01, -0.101, 0.047, 0.016, 0.026);
+  wire(
+    pass,
+    [
+      [0, 0.006, -0.115],
+      [-0.027, 0.004, -0.224],
+      [-0.09, 0.004, -0.235],
+      [-0.081, 0.004, -0.164],
+      [0, 0.007, -0.115],
+    ],
+    0.007,
+    0x324291
+  );
+  link(pass.children[0] as T.Mesh, 7);
+  // Art prints and acoustic panels around the reading nook.
+  for (const side of [-1, 1]) {
+    const frame = group(side * 1.714, 1.946, 3.438, Math.PI);
+    box(frame, ink, 0, 0, 0, 0.837, 1.121, 0.068, 0.018);
+    place(
+      frame,
+      plane,
+      side < 0 ? print('ROURKELA', '01    /    ODISHA', 1) : print('PUNJAB', '02    /    UNIVERSITY', 2),
+      0,
+      0,
+      0.036,
+      0.768,
+      1.056,
+      1
+    );
+    box(scene, walnut, side * 1.71, 1.31, 3.404, 0.947, 0.05, 0.225);
+    box(scene, amber, side * 1.71, 1.278, 3.374, 0.833, 0.01, 0.011);
+    const arm = box(scene, upholstery, side * 1.53, 0.587, 3.061, 0.232, 0.469, 0.943, 0.073);
+    arm.rotation.z = side * 0.035;
+    for (let i = 0; i < 8; i++) {
+      box(scene, walnut, side * (2.44 + i * 0.135), 1.804, 3.547, 0.067, 3.57, 0.103);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const wash = place(scene, plane, haze(0xff8844, 0.54), side * 1.71, 1.223, 3.595, 1.53, 0.68, 1);
+    wash.rotation.y = Math.PI;
+    box(scene, trim, side * 1.71, 2.604, 3.371, 0.516, 0.04, 0.093, 0.012);
+    box(scene, filament, side * 1.71, 2.581, 3.373, 0.462, 0.009, 0.062);
+    place(scene, plane, haze(0xffb055, 0.3), side * 1.71, 2.6, 3.303, 1.069, 0.32, 1).rotation.y = Math.PI;
+  }
+  place(scene, plane, haze(0x687bff, 0.74), 0, 1.8, 3.601, 4.01, 2.77, 1).rotation.y = Math.PI;
+  place(scene, plane, haze(0x26bbff, 0.73), 3.61, 1.614, 0.55, 4.03, 2.59, 1).rotation.y = -Math.PI / 2;
+  const bookLabel = bookshelf();
+  for (const side of [-1, 1])
+    for (const y of [0.75, 2.74]) {
+      place(scene, plane, bookLabel, side * 3.279, y + 0.137, -0.435, 1.134, 0.155, 1).rotation.y =
+        (-side * Math.PI) / 2;
+      for (const z of [-1.19, 0.22]) {
+        box(scene, alloy, side * 3.402, y + 0.145, z, 0.233, 0.217, 0.021);
+      }
+    }
+  // A miniature home lab on the pull-request shelf.
+  const rack = group(3.377, 0.793, 0.853, -Math.PI / 2);
+  box(rack, ink, 0, 0.216, 0, 0.759, 0.432, 0.348, 0.019);
+  const signals = [basic(0x3dffb3), basic(0xff9f47), basic(0x73c6ff)];
+  for (let i = 0; i < 4; i++) {
+    const y = 0.063 + i * 0.102;
+    box(rack, metal, 0, y, 0.176, 0.706, 0.092, 0.024);
+    for (let j = 0; j < 9; j++) {
+      const x = -0.297 + j * 0.054;
+      box(rack, ink, x, y, 0.19, 0.043, 0.039, 0.006);
+      box(rack, signals[(i + j) % 3], x - 0.011, y + 0.031, 0.19, 0.012, 0.007, 0.005);
+    }
+    place(rack, plane, grille, 0.231, y, 0.192, 0.187, 0.068, 1);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = -0.297 + i * 0.108;
+    wire(
+      rack,
+      [
+        [x, 0.063, 0.192],
+        [x + 0.012, 0.054, 0.278],
+        [x + 0.143, 0.197, 0.255],
+        [x + 0.054, 0.267, 0.192],
+      ],
+      0.006,
+      [0xff9944, 0x469ad8, 0xd07ad7, 0x47d8a2][i]
+    );
+  }
+  link(rack.children[0] as T.Mesh, 5);
+  // A brass reading light and headphones beside the couch.
+  cyl(scene, ink, -2.88, 0.042, 2.791, 0.305, 0.084);
+  cyl(scene, trim, -2.88, 1.181, 2.791, 0.027, 2.29);
+  place(
+    scene,
+    new T.CylinderGeometry(0.282, 0.396, 0.471, 48),
+    new T.MeshBasicMaterial({ map: shade }),
+    -2.88,
+    2.196,
+    2.791,
+    1,
+    1,
+    1
+  );
+  light(0xffa44f, 2.75, -2.81, 1.86, 2.625, 2.83);
+  const phones = group(-3.389, 0.798, 0.789, Math.PI / 2);
+  cyl(phones, alloy, 0, 0.021, 0, 0.16, 0.041);
+  cyl(phones, trim, 0, 0.228, 0, 0.013, 0.432);
+  box(phones, alloy, 0, 0.44, 0, 0.111, 0.025, 0.166, 0.011);
+  wire(
+    phones,
+    [
+      [-0.172, 0.218, 0],
+      [-0.153, 0.382, 0],
+      [0, 0.474, 0],
+      [0.153, 0.382, 0],
+      [0.172, 0.218, 0],
+    ],
+    0.026,
+    ink
+  );
+  for (const side of [-1, 1]) {
+    place(phones, tube, ink, side * 0.13, 0.196, 0, 0.096, 0.068, 0.096).rotation.z = Math.PI / 2;
+    place(phones, tube, trim, side * 0.171, 0.196, 0, 0.083, 0.018, 0.083).rotation.z = Math.PI / 2;
+  }
+  const poster = group(3.54, 1.861, -1.246, -Math.PI / 2);
+  box(poster, ink, 0, 0, 0, 0.757, 1.02, 0.049);
+  place(poster, plane, print('NETWORKS', '03    /    KUBESPRAY', 0), 0, 0, 0.026, 0.701, 0.964, 1);
+  // Keep moving parts in their own coordinate space.
+  const moving = [...fans, bot];
   // Batch repeated geometry while keeping clickable and animated meshes separate.
   const batches = new Map<string, T.Mesh[]>();
   scene.updateMatrixWorld();
   scene.traverse((o) => {
-    if (!(o instanceof T.Mesh) || o.userData.index !== undefined || fans.some((f) => f === o.parent)) return;
+    if (!(o instanceof T.Mesh) || o.userData.index !== undefined || moving.some((f) => f === o.parent))
+      return;
     const key = o.geometry.uuid + o.material.uuid;
     if (!batches.has(key)) batches.set(key, []);
     batches.get(key)!.push(o);
@@ -650,7 +850,7 @@ export function room(scene: T.Scene) {
   scene.traverse((o) => {
     if (o instanceof T.Mesh && o.material instanceof T.MeshPhongMaterial && !o.material.transparent) {
       o.castShadow =
-        o.position.y < 3.4 && o.position.z > -3.4 && !(o.parent && fans.some((f) => f === o.parent));
+        o.position.y < 3.4 && o.position.z > -3.4 && !(o.parent && moving.some((f) => f === o.parent));
       o.receiveShadow = true;
     }
   });
@@ -658,6 +858,7 @@ export function room(scene: T.Scene) {
   let last = 0;
   return {
     screens,
+    switches,
     poses,
     mark(visited: Set<string>) {
       leds.forEach((m, i) => m.color.set(visited.has(stations[i].id) ? 0x52ffbb : 0xff9851));
@@ -675,6 +876,13 @@ export function room(scene: T.Scene) {
         w.material.opacity = 0.23 * Math.sin(u * Math.PI);
         w.rotation.z = 0.24 * Math.cos(6 * u + i);
       });
+      bot.position.y = 1.074 + 0.02 * Math.sin(t * 2.2);
+      bot.rotation.y = -0.23 + 0.205 * Math.sin(t * 1.46);
+      bot.rotation.z = 0.088 * Math.sin(t * 1.71);
+      pupils.forEach((p) => (p.scale.y = 0.12 + 0.88 * Math.min(1, Math.abs((t % 4.33) - 2) * 13)));
+      signals.forEach((m, i) =>
+        m.color.set([0x3dffb3, 0xff9f47, 0x73c6ff][i]).multiplyScalar(0.23 + Math.sin(t * (3 + i) + i) ** 8)
+      );
       fans.forEach((fan, i) => (fan.rotation.z = t * (4 + i)));
       for (let i = 1; i < drops.length; i += 6) {
         drops[i] = (drops[i] + 4 - (t - last) * (1.8 + (i % 7) * 0.22)) % 4;
@@ -685,6 +893,8 @@ export function room(scene: T.Scene) {
     },
     dispose() {
       skyLight.shadow.dispose();
+      wallpaper.dispose();
+      cityArt.dispose();
       scene.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.LineSegments) {
           if (o instanceof T.InstancedMesh) o.dispose();
