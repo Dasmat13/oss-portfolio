@@ -1,0 +1,393 @@
+.expedition.cover {
+  background: #071222;
+  touch-action: pan-x pan-y;
+}
+.expedition.cover[data-scene='1'] {
+  --rum: #b6eaff;
+}
+.expedition.cover[data-scene='2'] {
+  --rum: #ffca93;
+}
+.expedition.cover[data-scene='3'] {
+  --rum: #a9fff1;
+}
+.expedition.cover[data-scene='4'] {
+  --rum: #abf8d8;
+}
+.landscapes,
+.landscapes:after,
+.sea-cut,
+.landscapes > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.landscapes {
+  overflow: hidden;
+  isolation: isolate;
+}
+.landscapes:after {
+  content: '';
+  background:
+    linear-gradient(90deg, #060e21ef, #081325a6 29%, transparent 65%),
+    linear-gradient(#070e2399, transparent 25%, transparent 67%, #020a1aef);
+}
+.landscapes > div {
+  opacity: 0;
+  transition: opacity 0.86s ease;
+}
+.landscapes .current {
+  opacity: 1;
+}
+.landscapes [data-view='0'] {
+  background: url('./art/galleon.webp') 56% center/cover;
+}
+.landscapes > div:not(:first-child) {
+  width: max(100vw, 177.78dvh);
+  height: max(56.25vw, 100dvh);
+  left: 67%;
+  top: 50%;
+  transform: translate(-67%, -50%);
+  background-image: url('./art/crossing.webp');
+  background-size: 201% 201%;
+  background-position: var(--pos);
+}
+.landscapes [data-view='1'] {
+  --pos: 0 0;
+}
+.landscapes [data-view='2'] {
+  --pos: 100% 0;
+}
+.landscapes [data-view='3'] {
+  --pos: 0 100%;
+}
+.landscapes [data-view='4'] {
+  --pos: 100% 100%;
+}
+.sea-cut {
+  background: linear-gradient(110deg, transparent 30%, #ffeec92b 50%, transparent 70%);
+  animation: passing 0.95s both;
+}
+.sea-cut.reverse {
+  animation-direction: reverse;
+}
+@keyframes passing {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+.lab .cover .story-copy {
+  width: 48%;
+  text-shadow: 0 2px 20px #1014225c;
+}
+.story-copy h1 {
+  font-size: min(8vw, 13.5dvh);
+  line-height: 0.93;
+}
+.lab .story-copy .gold {
+  background: var(--rum);
+}
+.lab .expedition .title :is(.proof, .board-here) {
+  margin-top: 1.5vh;
+  min-height: 30px;
+  color: var(--rum);
+  font-size: clamp(13px, 1vw, 18px);
+  gap: 8px;
+}
+.lab .expedition .title :is(.proof, .board-here):hover {
+  color: white;
+}
+.lab .title .proof svg {
+  width: 15px;
+}
+.lab .cover .story-copy p {
+  max-width: 39ch;
+}
+.lab .cover .title > div {
+  margin-top: 2.5vh;
+}
+.lab .cover .story-copy .board-here {
+  margin-top: 3.4vh;
+}
+.lab .expedition .manifest {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  padding-top: 2vh;
+  border-top: 1px solid #fff1c93d;
+}
+.manifest .log {
+  justify-self: end;
+}
+.chapter-id {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  letter-spacing: 0.05em;
+  font-size: 13px;
+}
+.chapter-id small {
+  font-size: 12px;
+}
+.chapter-id span {
+  border-left: 1px solid #ffe4bf66;
+  padding-left: 14px;
+}
+.passage,
+.route-line {
+  display: flex;
+  align-items: center;
+}
+.lab .passage > button {
+  border: 1px solid #ffdfac66;
+  border-radius: 50%;
+  width: 42px;
+  background: #0c142355;
+}
+.route-line {
+  position: relative;
+  margin: 0 10px;
+}
+.route-line:before {
+  content: '';
+  height: 1px;
+  background: #f4e7c77c;
+  position: absolute;
+  inset: 50% 10% auto;
+}
+.lab .route-line button {
+  width: clamp(34px, 3.6vw, 70px);
+  position: relative;
+}
+.route-line i {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: #fff0d9;
+}
+.route-line button[aria-current] i,
+.route-line button:hover i {
+  outline: 1px solid var(--rum);
+  outline-offset: 5px;
+  background: var(--rum);
+}
+.route-line svg {
+  background: var(--rum);
+  border-radius: 50%;
+  color: #081429;
+  padding: 2px;
+}
+.route-line button[aria-current] svg {
+  outline: 1px solid var(--rum);
+  outline-offset: 4px;
+}
+.lab .expedition .at-port {
+  position: absolute;
+  left: 5.3vw;
+  top: calc(15% + 90px);
+  background: #121829c4;
+  border: 1px solid #fce0a79a;
+  border-radius: 32px;
+  padding: 0 16px;
+}
+.lab .expedition .sheet .quest {
+  width: min(520px, 92vw);
+  background: linear-gradient(135deg, #17263aef, #0a1121f5);
+  border: 1px solid #ffe4b967;
+  padding: clamp(18px, 4vw, 36px);
+  border-radius: 22px;
+  box-shadow: 0 24px 90px #0007;
+}
+.quest small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quest h2 {
+  font-size: clamp(23px, 3vw, 32px);
+  margin: 6px 0 22px;
+  line-height: 1.16;
+}
+.lab .quest .choice {
+  justify-content: flex-start;
+  padding: 10px 13px;
+  gap: 12px;
+  border: 1px solid #fff2df42;
+  width: 100%;
+  margin-top: 9px;
+  border-radius: 12px;
+  text-align: left;
+}
+.quest .choice span {
+  font: 13px var(--font-mono);
+  color: #ffe19d;
+}
+.quest .choice svg {
+  margin-left: auto;
+}
+.lab .quest .correct {
+  background: #227556a6;
+}
+.lab .quest .retry {
+  background: #8a363a85;
+}
+.lab .quest p {
+  font-size: 15px;
+  text-align: left;
+  color: #f7e3c1;
+}
+.lab .quest .gold {
+  padding: 0 18px;
+  border-radius: 34px;
+  margin-top: 18px;
+  width: 100%;
+}
+@media (max-width: 1020px) {
+  .chapter-id span,
+  .manifest .log svg:last-child {
+    display: none;
+  }
+  .lab .expedition .manifest .log {
+    font-size: 13px;
+    padding: 0 12px;
+  }
+  .lab .expedition .title > div button {
+    padding: 0 12px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .landscapes:after {
+    background: linear-gradient(#031227de, transparent 21%, transparent 34%, #061123b3 49%, #071222 65%);
+  }
+  .landscapes [data-view='0'] {
+    background-size: auto 62%;
+    background-position: 70% 0;
+    background-repeat: no-repeat;
+  }
+  .landscapes > div:not(:first-child) {
+    height: max(62dvh, 56.25vw);
+    width: max(110.25dvh, 100vw);
+    top: 0;
+    left: 80%;
+    transform: translateX(-80%);
+  }
+  .landscapes [data-view='1'] {
+    left: 91% !important;
+    transform: translateX(-91%) !important;
+  }
+  .lab .cover .story-copy {
+    width: 100%;
+  }
+  .lab .cover .story-copy h1 {
+    font-size: min(10vw, 5.7dvh);
+    line-height: 1.01;
+  }
+  .lab .cover .title {
+    margin-bottom: 3dvh;
+  }
+  .lab .cover .title > div {
+    margin-top: 2dvh;
+  }
+  .lab .cover .title :is(.proof, .board-here) {
+    margin-top: 1.3dvh;
+    font-size: 13px;
+  }
+  .lab .expedition .manifest .log {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 36px;
+    min-height: 36px;
+  }
+  .lab .expedition .manifest {
+    padding-top: 1.3dvh;
+  }
+  .chapter-id small {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .lab .passage > button {
+    width: 32px;
+    min-height: 32px;
+  }
+  .lab .route-line button {
+    width: clamp(27px, 7.6vw, 42px);
+  }
+  .route-line {
+    margin: 0 4px;
+  }
+  .lab .expedition .at-port {
+    top: calc(12% + 66px);
+  }
+}
+@media (max-width: 410px) {
+  .lab .expedition .title > div button {
+    font-size: 13px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .lab .cover .title > div {
+    gap: 7px;
+  }
+  .lab .expedition .manifest {
+    gap: 1px;
+  }
+}
+@media (max-width: 365px) {
+  .chapter-id small {
+    font-size: 9px;
+  }
+  .lab .expedition .title > div button svg {
+    display: none;
+  }
+  .lab .cover .title :is(.proof, .board-here) {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .lab .cover .title {
+    width: 70%;
+  }
+  .lab .cover .title h1 {
+    font-size: 10dvh;
+    line-height: 1;
+  }
+  .lab .cover .title h1 em {
+    display: inline;
+  }
+  .lab .cover .title :is(.proof, .board-here) {
+    display: none;
+  }
+  .lab .cover .title p {
+    max-width: 53ch;
+    font-size: 13px;
+  }
+  .lab .cover .manifest {
+    padding-top: 2px;
+    border: 0;
+  }
+  .lab .expedition .at-port {
+    top: 42%;
+    min-height: 30px;
+  }
+}
+.lab .expedition.cover .title button.gold {
+  background: var(--rum);
+  color: #101423;
+  text-shadow: none;
+}
+.lab .expedition.cover .title button.gold:hover { background: #fff3dc; }
+@media (max-aspect-ratio: 1/1) {
+  .lab .expedition .title :is(.proof, .board-here) { margin-inline: auto; }
+}
+@media (max-width: 365px) {
+  .chapter-id { display: none; }
+  .lab .expedition .manifest { display: flex; justify-content: space-between; }
+  .lab .expedition .route-line button { width: 29px; }
+  .lab .expedition .title > div button { font-size: 12px; padding: 0 8px; }
+  .lab .expedition > .bridge > header > nav { gap: 7px; }
+}

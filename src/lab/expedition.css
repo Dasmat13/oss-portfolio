@@ -9,12 +9,6 @@
   background: #101b2b;
   font-family: var(--display);
 }
-.expedition.cover {
-  background:
-    linear-gradient(90deg, #060e21ec, #0a1223a6 29%, transparent 59%),
-    linear-gradient(#070e2387, transparent 23%, transparent 70%, #060e20ec),
-    url('./art/galleon.webp') 56% center/cover;
-}
 .expedition > canvas {
   position: absolute;
   inset: 0;
@@ -88,7 +82,7 @@
 }
 .lab
   .expedition
-  :is(.round, .index, .audio-switch, .title button, .log, .walk button, .aboard button, .getting button) {
+  :is(.round, .index, .audio-switch, :where(.title > div) button, .log, .walk button, .aboard button, .getting button) {
   background: #0e1729aa;
   border: 1px solid #ffe0ac6e;
   backdrop-filter: blur(12px);
@@ -145,7 +139,7 @@
 .title > div {
   margin-top: 3.6vh;
 }
-.lab .expedition .title button {
+.lab .expedition .title > div button {
   min-height: clamp(48px, 6.5vh, 70px);
   padding: 0 1.8vw;
   font-size: clamp(15px, 1.13vw, 22px);
@@ -159,32 +153,6 @@
 }
 .lab .expedition button.gold:hover {
   background: #ffedc9;
-}
-.manifest {
-  gap: 0 !important;
-  padding-top: 2.7vh;
-  border-top: 1px solid #ffdda947;
-}
-.lab .manifest button:not(.log) {
-  display: grid;
-  justify-items: start;
-  text-align: left;
-  font: 600 11px var(--display);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  gap: 4px;
-  padding-right: 2.4vw;
-}
-.manifest button + button:not(.log) {
-  border-left: 1px solid #ffe5b33d;
-  padding-left: 2.4vw;
-}
-.manifest b {
-  font: 400 clamp(26px, 2.3vw, 50px)/1 var(--serif);
-  color: var(--rum);
-}
-.manifest .log {
-  margin-left: auto;
 }
 .expedition .sheet,
 .getting {
@@ -353,7 +321,7 @@
   .expedition nav {
     gap: 13px;
   }
-  .lab .expedition .title button {
+  .lab .expedition .title > div button {
     font-size: 14px;
   }
   .title {
@@ -371,12 +339,6 @@
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .expedition.cover {
-    background:
-      linear-gradient(#0a1024f5, transparent 22%, transparent 39%, #081020db 68%, #050d1cf7),
-      url('./art/galleon.webp') 72% 0 / auto 61% no-repeat,
-      #0b1727;
-  }
   .expedition .bridge {
     padding: 2.5dvh 5vw 3dvh;
   }
@@ -402,7 +364,7 @@
     margin-top: 2.3vh;
     justify-content: center;
   }
-  .lab .expedition .title button {
+  .lab .expedition .title > div button {
     padding: 0 4vw;
     min-height: 43px;
   }
@@ -412,27 +374,6 @@
   }
   .title small:before {
     display: none;
-  }
-  .manifest {
-    justify-content: space-around;
-    padding-top: 2vh;
-  }
-  .lab .manifest button:not(.log) {
-    font-size: 9px;
-    letter-spacing: 0.04em;
-    justify-items: center;
-    padding: 0 3vw;
-  }
-  .manifest b {
-    font-size: 22px;
-  }
-  .lab .manifest .log {
-    font-size: 0;
-    gap: 0;
-    padding: 0;
-    width: 36px;
-    min-height: 36px;
-    margin: 0;
   }
   .log svg:last-child,
   .chart small {
@@ -497,36 +438,18 @@
   }
 }
 @media (max-width: 375px) {
-  .lab .expedition .title button {
+  .lab .expedition .title > div button {
     padding: 0 9px;
     font-size: 13px;
   }
   .expedition nav button:first-child {
     display: none;
   }
-  .manifest button b {
-    font-size: 18px;
-  }
-  .lab .manifest button:not(.log) {
-    padding: 0 2vw;
-  }
   .lab .expedition .aboard button svg {
     display: none;
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .lab .manifest button:not(.log) {
-    display: none;
-  }
-  .manifest .log {
-    position: absolute;
-    right: 4%;
-    bottom: 4%;
-  }
-  .manifest {
-    padding: 0;
-    border: 0;
-  }
   .expedition h1 {
     font-size: 12vh;
     margin: 2vh 0;
@@ -537,7 +460,7 @@
   .title > div {
     margin-top: 2vh;
   }
-  .lab .expedition .title button {
+  .lab .expedition .title > div button {
     min-height: 37px;
   }
   .ship .bearing {
@@ -548,13 +471,6 @@
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .expedition.cover:before {
-    content: '';
-    position: absolute;
-    inset: 47% 0 auto;
-    height: 15%;
-    background: linear-gradient(transparent, #0b1727);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .expedition * {

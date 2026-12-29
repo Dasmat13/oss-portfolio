@@ -47,6 +47,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [voyage, setVoyage] = useState(false);
   const [app, setApp] = useState<App | null>(null);
   const [found, foundSet] = useState<number[]>([]);
+  const [solved, solve] = useState<number[]>([]);
   const [theme, style] = useState(3);
   const [intro, setIntro] = useState(false);
   const [notice, say] = useState('');
@@ -155,12 +156,13 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       setIntro(false);
       return;
     }
+    if (status === 'live' && theme === 2) engine.current?.theme(2);
     if (status === 'live')
       engine.current?.enter(() => {
         setIntro(false);
         notify('Tap a monitor to explore · Collect five floating marks');
       });
-  }, [intro, boarding, status, notify]);
+  }, [intro, boarding, status, notify, theme]);
   const blockRef = useRef(blocked);
   useEffect(() => {
     if (!loadLab) return;
@@ -230,6 +232,12 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       />
       {boarding && (
         <Expedition
+          solved={solved}
+          earn={(id) => solve((prev) => (prev.includes(id) ? prev : [...prev, id]))}
+          unlock={() => {
+            style(2);
+            launch();
+          }}
           on={audio}
           toggle={toggle}
           launch={launch}
@@ -260,6 +268,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       {app && (
         <Suspense fallback={<div className="boot">Starting DasmatOS…</div>}>
           <Desktop
+            islandReward={solved.length === 4}
             initial={app}
             found={found}
             open={open}

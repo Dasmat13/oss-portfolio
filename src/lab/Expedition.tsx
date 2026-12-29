@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { Challenge, Route, Story } from './Crossing';
+import { ports } from './ports';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
   Map,
   ShipWheel,
-  Compass,
   CloudLightning,
   Sun,
   Sunset,
@@ -32,10 +33,10 @@ const islands = [
   ['Cloud Falls', 'Azure and certifications', 3],
   ['Upstream Summit', 'Open source and review', 7],
 ] as const;
-type Panel = 'map' | 'index' | null;
+type Panel = 'quest' | 'map' | 'index' | null;
 type View = 'cover' | 'ship' | 'log';
 const names = ['At the helm', 'Captain’s cabin', 'The bow', ...islands.map((p) => p[0])];
-function Air({ still }: { still: boolean }) {
+function Air({ still, scene }: { still: boolean; scene: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (still) return;
@@ -54,6 +55,30 @@ function Air({ still }: { still: boolean }) {
       }
       g.clearRect(0, 0, w, h);
       const t = time * 0.001;
+      if (scene === 1) {
+        g.strokeStyle = '#b4eaff63';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        for (let i = 0; i < 230; i++) {
+          const u = (i * 0.371 + t * (0.66 + (i % 4) * 0.11)) % 1,
+            x = ((i * 0.618 - u * 0.15 + 1) % 1) * w;
+          g.moveTo(x, u * h);
+          g.lineTo(x - 4, u * h + 14);
+        }
+        g.stroke();
+        return;
+      }
+      if (scene === 4 || scene === 3) {
+        for (let i = 0; i < 140; i++) {
+          const x = ((i * 0.641 + Math.sin(i + t) * 0.008) % 1) * w,
+            y = ((i * 0.393 + t * (0.014 + (i % 3) * 0.018)) % 1) * h;
+          g.fillStyle = 'rgba(211,248,255,' + (0.36 + Math.sin(t + i) * 0.26) + ')';
+          g.beginPath();
+          g.arc(x, y, (i % 4) * 0.65, 0, Math.PI * 2);
+          g.fill();
+        }
+        return;
+      }
       for (let i = 0; i < 90; i++) {
         const u = (i * 0.618 + t * 0.07) % 1;
         g.fillStyle = 'rgba(255,207,118,' + 0.6 * Math.sin(u * Math.PI) + ')';
@@ -77,10 +102,26 @@ function Air({ still }: { still: boolean }) {
     }
     frame = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(frame);
-  }, [still]);
+  }, [still, scene]);
   return <canvas ref={ref} aria-hidden="true" />;
 }
-export function Expedition(props: Props) {
+export function Expedition(
+  props: Props & { solved: number[]; earn: (n: number) => void; unlock: () => void }
+) {
+  const [index, setIndex] = useState(0);
+  const [quiz, ask] = useState(0);
+  const [direction, turn] = useState(1);
+  const jump = useCallback((n: number) => {
+    const i = (n + 5) % 5;
+    turn(n > index ? 1 : -1);
+    setIndex(i);
+    chime(i);
+  }, [index]);
+  function play(n: number) {
+    ask(n);
+    show('quest');
+  }
+
   const [view, setView] = useState<View>('cover'),
     [panel, show] = useState<Panel>(null);
   const [still, freeze] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -97,6 +138,7 @@ export function Expedition(props: Props) {
     show(null);
     setView('ship');
     travel(i);
+    if (i >= 3) setIndex(i - 2);
     engine.current?.go(i);
     label('');
     if (i >= 3) visit((old) => (old.includes(i) ? old : [...old, i]));
@@ -146,6 +188,23 @@ export function Expedition(props: Props) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (props.paused || props.leaving) return;
+      if (
+        view === 'cover' &&
+        !panel &&
+        !e.repeat &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+      ) {
+        e.preventDefault();
+        jump(
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? 4
+              : index + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1)
+        );
+      }
       if (e.key === 'Escape') {
         if (panel) show(null);
         else setView('cover');
@@ -154,26 +213,46 @@ export function Expedition(props: Props) {
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [view, panel, props.paused, props.leaving]);
-  const down = useRef(0),
+  }, [view, panel, props.paused, props.leaving, index, jump]);
+  const down = useRef([0, 0]),
     scroll = useRef(-1000);
   if (view === 'log') return <Arrival {...props} back={() => setView('cover')} />;
   return (
     <div
+      data-scene={index}
       className={'expedition ' + view + (props.leaving ? ' departing' : '') + (still ? ' still' : '')}
       onWheel={(e) => {
-        if (view === 'cover' && !panel && e.deltaY > 18 && performance.now() - scroll.current > 500) {
+        if (
+          view === 'cover' &&
+          !panel &&
+          !props.paused &&
+          !e.ctrlKey &&
+          Math.abs(e.deltaY) > 8 &&
+          performance.now() - scroll.current > 740
+        ) {
           scroll.current = performance.now();
-          go(0);
+          jump(index + Math.sign(e.deltaY));
         }
       }}
-      onTouchStart={(e) => (down.current = e.touches[0].clientY)}
+      onTouchStart={(e) => (down.current = [e.touches[0].clientX, e.touches[0].clientY])}
       onTouchEnd={(e) => {
-        if (view === 'cover' && !panel && down.current - e.changedTouches[0].clientY > 64) go(0);
+        if (view !== 'cover' || panel || props.paused || e.touches.length) return;
+        const x = down.current[0] - e.changedTouches[0].clientX,
+          y = down.current[1] - e.changedTouches[0].clientY;
+        const delta = Math.abs(x) > Math.abs(y) ? x : y;
+        if (Math.abs(delta) > 52) jump(index + Math.sign(delta));
       }}
     >
       {view === 'cover' ? (
-        <Air still={still || props.paused || !!panel} />
+        <>
+          <div className="landscapes" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} data-view={i} className={i === index ? 'current' : ''} />
+            ))}
+          </div>
+          <Air scene={index} still={still || props.paused || !!panel} />
+          <div key={index} className={'sea-cut ' + (direction < 0 ? 'reverse' : '')} aria-hidden="true" />
+        </>
       ) : (
         <canvas
           className="deck"
@@ -184,7 +263,14 @@ export function Expedition(props: Props) {
       )}
       <div className="bridge" inert={!!panel}>
         <header>
-          <button className="crest" onClick={() => setView('cover')} aria-label="Home">
+          <button
+            className="crest"
+            onClick={() => {
+              setIndex(0);
+              setView('cover');
+            }}
+            aria-label="Home"
+          >
             <ShipWheel />
             <span>
               Dasmat Hansda<small>Engineering portfolio</small>
@@ -222,36 +308,45 @@ export function Expedition(props: Props) {
         </header>
         {view === 'cover' ? (
           <>
-            <section className="title">
-              <small>Go　 /　 Kubernetes　 /　 Open source</small>
-              <h1>
-                Dasmat <em>Hansda</em>
-              </h1>
-              <p>
-                I build tools to debug Kubernetes workloads and review Cilium networking changes in Kubespray.
-              </p>
-              <div>
-                <button className="gold" onClick={() => go(0)}>
-                  Board the ship <ArrowRight />
+            {index > 0 ? (
+              <Story
+                id={index - 1}
+                won={props.solved.includes(index - 1)}
+                play={() => play(index - 1)}
+                board={() => go(index + 2)}
+                open={read}
+              />
+            ) : (
+              <section className="title">
+                <small>Go　 /　 Kubernetes　 /　 Open source</small>
+                <h1>
+                  Dasmat <em>Hansda</em>
+                </h1>
+                <p>
+                  I build tools to debug Kubernetes workloads and review Cilium networking changes in
+                  Kubespray.
+                </p>
+                <button className="proof" onClick={() => read(6)}>
+                  {METRICS.mergedPrs} merged PRs　·　{METRICS.cncfRepos} upstream repos <ArrowUpRight />
                 </button>
-                <button onClick={() => show('map')}>
-                  <Compass />
-                  Explore map
-                </button>
-              </div>
-            </section>
+                <div>
+                  <button className="gold" onClick={() => jump(1)}>
+                    Start the story <ArrowRight />
+                  </button>
+                  <button onClick={() => go(0)}>
+                    <ShipWheel /> Board ship
+                  </button>
+                </div>
+              </section>
+            )}
             <footer className="manifest">
-              <button onClick={() => read(6)}>
-                <b>{METRICS.mergedPrs}</b> Merged PRs
-              </button>
-              <button onClick={() => read(7)}>
-                <b>{METRICS.cncfRepos}</b> Upstream repos
-              </button>
-              <button onClick={() => read(1)}>
-                <b>2</b> Krew plugins
-              </button>
-              <button aria-label="Read my story" className="log" onClick={() => setView('log')}>
-                <BookOpen /> Read my story <ArrowUpRight />
+              <div className="chapter-id">
+                <small>0{index + 1}　/　05</small>
+                <span>{index ? ports[index - 1].name : 'Scroll to explore'}</span>
+              </div>
+              <Route index={index} solved={props.solved} jump={jump} />
+              <button aria-label="Engineering demos" className="log" onClick={() => setView('log')}>
+                <BookOpen /> Engineering demos <ArrowUpRight />
               </button>
             </footer>
           </>
@@ -269,6 +364,11 @@ export function Expedition(props: Props) {
               </small>
               <h2>{names[place]}</h2>
             </div>
+            {place >= 3 && (
+              <button className="at-port" onClick={() => play(place - 3)}>
+                {props.solved.includes(place - 3) ? '✓ Solved' : 'Island challenge'}
+              </button>
+            )}
             {place === 1 && (
               <div className="cabin-actions">
                 <button onClick={() => read(3)}>Credentials</button>
@@ -329,7 +429,27 @@ export function Expedition(props: Props) {
           </>
         )}
       </div>
-      {panel && (
+      {panel === 'quest' && (
+        <Challenge
+          key={quiz}
+          id={quiz}
+          close={() => show(null)}
+          solved={props.solved}
+          earn={() => props.earn(quiz)}
+          unlock={() => {
+            show(null);
+            props.unlock();
+          }}
+          next={() => {
+            const n = [1, 2, 3].map((v) => (v + quiz) % 4).find((v) => !props.solved.includes(v));
+            if (n === undefined) return;
+            if (view === 'ship') go(n + 3);
+            else jump(n + 1);
+            show(null);
+          }}
+        />
+      )}
+      {panel && panel !== 'quest' && (
         <div
           className="sheet"
           onClick={(e) => {
@@ -353,7 +473,7 @@ export function Expedition(props: Props) {
                   {islands.map(([name, sub, n], i) => (
                     <button key={n} onClick={() => (fail ? read(n) : go(i + 3))}>
                       <span>
-                        {seen.includes(i + 3) ? '✓ ' : ''}
+                        {props.solved.includes(i) ? '★ ' : seen.includes(i + 3) ? '✓ ' : ''}
                         {name}
                       </span>
                       <small>{sub}</small>

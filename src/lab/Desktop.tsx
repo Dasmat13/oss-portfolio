@@ -47,6 +47,7 @@ const apps = {
 export type App = keyof typeof apps;
 export type Action = App | 'Voyage' | 'Record' | 'Snapshot' | 'Badges' | 'Learning';
 type Props = {
+  islandReward:boolean;
   initial: App;
   exit: () => void;
   open: (n: number) => void;
@@ -431,8 +432,9 @@ export function Desktop(p: Props) {
             <small>STUDIO / APPEARANCE</small>
             <h2>Make it yours</h2>
             <p>
-              Collect the five floating technology marks around the room to unlock the Aurora theme. Look near
-              the screens and shelves.
+              {p.islandReward
+                ? "You solved all four island challenges. Aurora is unlocked for this visit."
+                : "Solve all four island challenges or collect the five technology marks near the screens and shelves to unlock Aurora."}
             </p>
             <div className="os-tokens">
               {tokens.map((id, i) => (
@@ -446,7 +448,7 @@ export function Desktop(p: Props) {
               <button
                 key={name}
                 aria-pressed={p.theme === i}
-                disabled={i === 2 && !rare && p.found.length < 5 && p.theme !== 2}
+                disabled={i === 2 && !p.islandReward && !rare && p.found.length < 5 && p.theme !== 2}
                 onClick={() => p.setTheme(i)}
               >
                 {name}
