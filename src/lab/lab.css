@@ -413,3 +413,18 @@
   color: #fff;
   z-index: 2;
 }
+.room-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.room-options button {
+  flex: 1;
+  font-size: 14px;
+}
+@media (max-width: 560px) {
+  .room-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
