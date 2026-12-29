@@ -3,11 +3,13 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { artwork } from './screens';
 import { stations } from './stations';
 import { badge, bookshelf, print, skylineDesktop } from './studio';
+import morning from './art/morning.webp';
+import { deskClock, shellPrompt, tabby } from './details';
 import woodUrl from './art/walnut.webp';
 import { surface, keyLabels, condensation, fanMesh, note, textile } from './surfaces';
 import city from './art/city.webp';
 
-export function room(scene: T.Scene) {
+export function room(scene: T.Scene, reduced: boolean) {
   const screens: T.Mesh[] = [],
     leds: T.MeshBasicMaterial[] = [];
   // Eye positions and points of interest, in station order.
@@ -140,7 +142,8 @@ export function room(scene: T.Scene) {
     specular: 0x292020,
   });
   scene.background = new T.Color(0x181634);
-  scene.add(new T.HemisphereLight(0xf2eaff, 0x524069, 0.66));
+  const ambient = new T.HemisphereLight(0xf2eaff, 0x524069, 0.66);
+  scene.add(ambient);
   const reading = light(0xffab58, 3.85, -2.03, 1.62, -1.63, 3.3);
   light(0x9c46ff, 4.5, 1.53, 1.8, -2.74, 3.5);
   light(0x8cdcff, 0.86, 0, 1.3, -1.88, 1.8);
@@ -168,6 +171,19 @@ export function room(scene: T.Scene) {
     box(scene, s < 0 ? amber : violet, s * 3.55, 3.42, 0, 0.035, 0.04, 7.3);
   }
 
+  let daylight = false,
+    sun = 0;
+  const dawn = new T.TextureLoader().load(morning);
+  dawn.colorSpace = T.SRGBColorSpace;
+  const dawnMaterial = new T.MeshBasicMaterial({
+    map: dawn,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const sunrise = place(scene, plane, dawnMaterial, 0.75, 1.37, -5.994, 13.6, 6.8, 1);
+  sunrise.renderOrder = -3;
+  sunrise.visible = false;
   const skyline = new T.TextureLoader().load(city);
   skyline.colorSpace = T.SRGBColorSpace;
   place(scene, plane, new T.MeshBasicMaterial({ map: skyline }), 0.75, 1.37, -6, 13.6, 6.8, 1);
@@ -236,7 +252,23 @@ export function room(scene: T.Scene) {
   box(scene, ink, 0, 0.957, -1.995, 0.98, 0.112, 0.121, 0.031);
   const grille = fanMesh();
   place(scene, plane, grille, 0, 0.957, -1.932, 0.94, 0.092, 1);
-  for (let i = -1; i < 2; i++) box(scene, i ? metal : ice, 0.018 * i, 0.959, -1.93, 0.007, 0.007, 0.003);
+  const clock = deskClock();
+  const timePanel = place(
+    scene,
+    plane,
+    new T.MeshBasicMaterial({ map: clock.map }),
+    0,
+    0.956,
+    -1.928,
+    0.554,
+    0.085,
+    1
+  );
+  link(timePanel, -4);
+  for (const sign of [-1, 1]) {
+    place(scene, tube, alloy, sign * 0.398, 0.957, -1.927, 0.033, 0.019, 0.033).rotation.x = Math.PI / 2;
+    place(scene, new T.TorusGeometry(0.024, 0.002, 6, 24), ice, sign * 0.398, 0.957, -1.915, 1, 1, 1);
+  }
   box(scene, ink, 0, 2.109, -2.207, 0.214, 0.069, 0.077, 0.026);
   box(scene, metal, 0, 2.076, -2.225, 0.087, 0.041, 0.064, 0.007);
   for (const [r, z, m] of [
@@ -259,7 +291,10 @@ export function room(scene: T.Scene) {
   );
   reminder.rotation.set(-0.13, 0, 0.102);
   display(0, 0, 1.56, -2.22, 1.73, 0.98);
-  display(1, -1.417, 1.51, -1.98, 1.02, 1.03, 0.48);
+  const terminal = display(1, -1.417, 1.51, -1.98, 1.02, 1.03, 0.48);
+  const prompt = shellPrompt();
+  place(terminal, plane, new T.MeshBasicMaterial({ map: prompt.texture }), 0, -0.44, 0.034, 0.966, 0.132, 1);
+
   display(4, 0.84, 1.068, -1.68, 0.166, 0.32, -0.28).rotation.x = -0.25;
   box(scene, ink, 0.84, 0.884, -1.7, 0.21, 0.048, 0.21);
   box(scene, textile('#191925'), 0, 0.87, -1.658, 1.43, 0.016, 0.615, 0.008);
@@ -669,14 +704,32 @@ export function room(scene: T.Scene) {
   let alternate = false,
     wet = true,
     lit = true;
+  const nightSky = new T.Color(0x91b8ff),
+    morningSky = new T.Color(0xffd191);
+  const nightBulb = new T.Color(0xffebaf),
+    offBulb = new T.Color(0xb49a7e);
+  const nightAmbient = new T.Color(0xf2eaff),
+    dayAmbient = new T.Color(0xfff4dd);
+  function setLight(v: number) {
+    sun = v;
+    dawnMaterial.opacity = v;
+    sunrise.visible = v > 0;
+    ambient.intensity = 0.66 + v * 1.43;
+    ambient.color.lerpColors(nightAmbient, dayAmbient, v);
+    skyLight.color.lerpColors(nightSky, morningSky, v);
+    skyLight.intensity = 1.52 + v * 3.45;
+    bulbGlow.opacity = 0.63 * (1 - v);
+    filament.color.lerpColors(nightBulb, offBulb, v);
+    reading.intensity = lit ? 3.85 * (1 - v * 0.89) : 0;
+    lamp.opacity = lit ? 0.45 * (1 - v) : 0;
+  }
   const switches = [
     {
       label: 'Desk lamp · L',
       toggle() {
         lit = !lit;
-        reading.intensity = lit ? 3.85 : 0;
+        setLight(sun);
         shadeMaterial.color.set(lit ? 0xffffff : 0x392d2d);
-        lamp.opacity = lit ? 0.45 : 0;
       },
     },
     {
@@ -693,6 +746,16 @@ export function room(scene: T.Scene) {
         alternate = !alternate;
         desktop.map = alternate ? cityArt : wallpaper;
         eyes.color.set(alternate ? 0xffab4e : 0x57ffff);
+      },
+    },
+    {
+      label: 'Sunrise / night · T',
+      toggle() {
+        daylight = !daylight;
+        wet = !daylight;
+        lines.visible = wet;
+        glassDrops.visible = wet;
+        if (reduced) setLight(Number(daylight));
       },
     },
   ];
@@ -827,7 +890,79 @@ export function room(scene: T.Scene) {
   box(poster, ink, 0, 0, 0, 0.757, 1.02, 0.049);
   place(poster, plane, print('NETWORKS', '03    /    KUBESPRAY', 0), 0, 0, 0.026, 0.701, 0.964, 1);
   // Keep moving parts in their own coordinate space.
-  const moving = [...fans, bot];
+  const pet = tabby();
+  scene.add(pet.cat);
+  let affection = 0;
+  const heartMap = surface(128, 128, (c) => {
+    c.fillStyle = '#ff785e';
+    c.beginPath();
+    c.moveTo(64, 112);
+    c.bezierCurveTo(-57, 29, 42, -9, 64, 39);
+    c.bezierCurveTo(86, -9, 185, 29, 64, 112);
+    c.fill();
+  });
+  const heartMaterial = new T.MeshBasicMaterial({
+    map: heartMap,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const heart = place(scene, plane, heartMaterial, -0.25, 1.19, 2.69, 0.157, 0.157, 1);
+  heart.visible = false;
+  switches.push({
+    label: 'Pet the cat',
+    toggle() {
+      affection = 1;
+    },
+  });
+  pet.cat.traverse((obj) => {
+    if (obj instanceof T.Mesh) link(obj, -5);
+  });
+
+  place(scene, plane, shadow, 0.075, 0.633, 2.91, 1.14, 0.69, 1).rotation.x = -Math.PI / 2;
+  // A distant passenger jet banks across the skyline.
+  const jet = group(-3.75, 2.92, -4.92);
+  const aircraft = basic(0x282b3e);
+  place(jet, ball, aircraft, 0, 0, 0, 0.153, 0.014, 0.017);
+  const wing = box(jet, aircraft, -0.013, 0, 0, 0.046, 0.007, 0.25);
+  wing.rotation.x = 0.38;
+  box(jet, aircraft, -0.119, 0.018, 0, 0.034, 0.052, 0.007).rotation.z = 0.38;
+  box(jet, aircraft, -0.103, 0, 0, 0.024, 0.005, 0.082).rotation.x = 0.38;
+  const beacon = basic(0xff5133);
+  place(jet, ball, beacon, -0.121, 0.043, 0, 0.008, 0.008, 0.008);
+  place(jet, ball, filament, 0.124, -0.004, 0, 0.009, 0.008, 0.009);
+  const trail = place(jet, plane, haze(0xff643a, 0.75), -0.119, 0.045, 0.022, 0.131, 0.131, 1);
+  jet.rotation.z = 0.046;
+  const motes = new Float32Array(165 * 3);
+  for (let i = 0; i < motes.length; i += 3) {
+    motes[i] = Math.random() * 4.83 - 2.415;
+    motes[i + 1] = Math.random() * 2.4 + 0.68;
+    motes[i + 2] = Math.random() * 1.45 - 2.88;
+  }
+  const dust = new T.Points(
+    new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(motes, 3)),
+    new T.PointsMaterial({
+      map: soft,
+      size: 0.017,
+      color: 0xffdfa2,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      opacity: 0,
+    })
+  );
+  scene.add(dust);
+  // Instant prints hanging from the outside strands.
+  for (const side of [-1, 1]) {
+    const photo = group(side * 2.43, 2.459, -3.339, side * -0.07);
+    photo.rotation.z = side * 0.103;
+    box(photo, cream, 0, 0, 0, 0.319, 0.349, 0.008);
+    const image = side < 0 ? print('ROURKELA', 'ODISHA', 1) : print('PUNJAB', 'LPU', 2);
+    place(photo, plane, image, 0, 0.012, 0.006, 0.295, 0.292, 1);
+    box(photo, oak, 0, 0.184, 0.009, 0.035, 0.118, 0.026, 0.004);
+    link(photo.children[0] as T.Mesh, side < 0 ? 0 : 3);
+  }
+  const moving = [...fans, bot, jet, ...pet.cat.children, pet.cat];
   // Batch repeated geometry while keeping clickable and animated meshes separate.
   const batches = new Map<string, T.Mesh[]>();
   scene.updateMatrixWorld();
@@ -864,12 +999,34 @@ export function room(scene: T.Scene) {
       leds.forEach((m, i) => m.color.set(visited.has(stations[i].id) ? 0x52ffbb : 0xff9851));
     },
     update(t: number) {
+      clock.paint();
+      heart.visible = affection > 0;
+      if (heart.visible) {
+        heartMaterial.opacity = reduced ? 1 : Math.min(1, affection * 3);
+        heart.position.y = 1.193 + (reduced ? 0 : 0.3 * (1 - affection));
+        affection = Math.max(0, affection - Math.min(0.1, Math.max(0, t - last)) * 0.59);
+      }
+      if (!reduced) {
+        const dt = Math.min(0.1, Math.max(0, t - last));
+        if (sun !== Number(daylight))
+          setLight(T.MathUtils.clamp(sun + (daylight ? 1 : -1) * dt * 0.89, 0, 1));
+        prompt.paint(t);
+        pet.update(t, affection);
+        jet.position.x = ((t * 0.68 + 2.1) % 15) - 7;
+        jet.position.y = 2.887 + jet.position.x * 0.036;
+        const blink = t % 1.47 < 0.14;
+        beacon.color.set(blink ? 0xff6047 : 0x78342e);
+        trail.visible = blink;
+        dust.material.opacity = sun * 0.52;
+        dust.position.set(0.13 * Math.sin(0.46 * t), 0.065 * Math.cos(0.71 * t), 0.094 * Math.sin(t * 0.3));
+      }
       const now = Math.floor(Date.now() / 60000);
       if (phone && now !== minute) {
         minute = now;
         phone.map?.dispose();
         phone.map = artwork(4);
       }
+      if (reduced) return;
       wisps.forEach((w, i) => {
         const u = (t * 0.57 + i / 3) % 1;
         w.position.set(-0.94 + 0.038 * Math.sin(5 * u + i), 1.155 + u * 0.29, -1.65);
@@ -892,6 +1049,8 @@ export function room(scene: T.Scene) {
       last = t;
     },
     dispose() {
+      dust.geometry.dispose();
+      dust.material.dispose();
       skyLight.shadow.dispose();
       wallpaper.dispose();
       cityArt.dispose();

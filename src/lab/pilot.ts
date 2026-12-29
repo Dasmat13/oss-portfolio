@@ -15,8 +15,9 @@ export function pilot(
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(62, 1, 0.055, 120);
   camera.rotation.order = 'YXZ';
-  const { screens, switches, poses, dispose, update, mark } = room(scene);
+
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { screens, switches, poses, dispose, update, mark } = room(scene, reduced);
   let yaw = 0,
     pitch = 0,
     focus = 0,
@@ -158,7 +159,7 @@ export function pilot(
       e.preventDefault();
       choose(focus);
     }
-    const toggle = ['l', 'r', 'b'].indexOf(k);
+    const toggle = ['l', 'r', 'b', 't'].indexOf(k);
     if (!run && !e.repeat && toggle >= 0) {
       changeRoom(toggle);
     }
@@ -227,9 +228,7 @@ export function pilot(
         highlight(focus);
       }
     }
-    if (!reduced) {
-      update(time);
-    }
+    update(time);
     renderer.render(scene, camera);
   }
   resize();

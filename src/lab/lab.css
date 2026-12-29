@@ -422,3 +422,9 @@
   flex: 1;
   font-size: 14px;
 }
+@media (max-width: 560px) {
+  .room-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

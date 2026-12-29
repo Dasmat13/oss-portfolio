@@ -18,6 +18,8 @@ Walk around the desk with WASD and drag to look around. On a phone, use the dire
 - Press Escape to return, Home to reset the view, or Ctrl/Cmd + K to search.
 - Select the PC for the technology library, the phone for contact details, or the wall displays for projects, credentials and contributions.
 - Tap the floating robot or press B to switch desktops. Select the lamp or press L to change the lighting. Select the window or press R to toggle rain.
+- Click the clock under the monitor or press T to switch between sunrise and night. The clock stays on Indian time. The animated terminal displays sample commands locally.
+- Visit station 8 and tap the sleeping cat on the sofa.
 - Open the notebook for projects, the badge for open source, or the small network rack for the tech stack.
 
 Tap the rotating server cluster on the homepage to separate its nodes. The room uses Three.js and WebGL 2. The directory works without WebGL. Technology marks come from Devicon and Simple Icons and belong to their respective owners.

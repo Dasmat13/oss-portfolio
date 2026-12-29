@@ -262,7 +262,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
               <p>
                 {status === 'fallback'
                   ? '3D is unavailable on this device. All eight stations are accessible here.'
-                  : 'Try the robot (B), desk lamp (L) and rainy window (R).'}
+                  : 'Try the robot (B), lamp (L), window (R) and clock (T).'}
               </p>
               <div>
                 {stations.map((s, i) => (
@@ -283,7 +283,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
               </div>
               {status === 'live' && (
                 <nav aria-label="Room controls" className="room-options">
-                  {['Desk lamp', 'Rain', 'Desktop'].map((label, i) => (
+                  {['Desk lamp', 'Rain', 'Desktop', 'Time of day'].map((label, i) => (
                     <button
                       key={label}
                       onClick={() => {
