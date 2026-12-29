@@ -2,7 +2,7 @@ import { flight, type Report } from './flight';
 import { chime } from './audio';
 import * as T from 'three';
 import { room } from './room';
-import { wrap } from './stations';
+import { stations, wrap } from './stations';
 
 export function pilot(
   canvas: HTMLCanvasElement,
@@ -13,7 +13,7 @@ export function pilot(
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(62, 1, 0.055, 120);
   camera.rotation.order = 'YXZ';
-  const { screens, globe, dispose, update, mark } = room(scene, innerWidth < 760);
+  const { screens, poses, dispose, update, mark } = room(scene);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let yaw = 0,
     pitch = 0,
@@ -33,14 +33,16 @@ export function pilot(
       (0.5 - (e.clientY - bounds.top) / bounds.height) * 2.55
     );
   }
+  const hint = document.createElement('output');
+  hint.className = 'desk-hint';
+  hint.hidden = true;
+  canvas.after(hint);
   const ray = new T.Raycaster();
-  const step = Math.PI / 4;
+
   const destination = new T.Vector3();
   let transit = false,
     targetYaw = 0,
-    targetPitch = 0,
-    bearing = 0,
-    endBearing = 0;
+    targetPitch = 0;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -52,27 +54,24 @@ export function pilot(
   }
   function home() {
     transit = false;
-    camera.position.set(0, 2.64, 5.17);
+    camera.position.set(0, 1.89, camera.aspect < 0.86 ? 0.94 : Math.max(0.38, 3.95 / camera.aspect - 1.98));
     yaw = 0;
-    pitch = -0.035;
+    pitch = -0.205;
     focus = 0;
     highlight(0);
   }
   function travel(index: number) {
+    hint.hidden = true;
     focus = wrap(index);
     chime(focus);
     highlight(focus);
-    targetYaw = -focus * step;
-    targetYaw += Math.round((yaw - targetYaw) / (Math.PI * 2)) * Math.PI * 2;
-    const distance = Math.min(
-      5.0,
-      Math.max(3.45, (focus === 0 ? 3.34 : 2.6) / (camera.aspect * Math.tan((camera.fov * Math.PI) / 360)))
-    );
-    const r = 6.62 - distance;
-    bearing = Math.atan2(-camera.position.x, -camera.position.z);
-    endBearing = targetYaw + Math.round((bearing - targetYaw) / (Math.PI * 2)) * Math.PI * 2;
-    destination.set(-Math.sin(targetYaw) * r, 2.04, Math.cos(targetYaw) * -r);
-    targetPitch = Math.atan2(screens[focus].position.y - 2.04, distance);
+    const [x, y, z, tx, ty, tz] = poses[focus];
+    destination.set(x, y, z);
+    const delta = new T.Vector3(tx, ty, tz).sub(destination);
+    if (camera.aspect < 0.86) destination.addScaledVector(delta, -0.62);
+    targetYaw = Math.atan2(-delta.x, -delta.z);
+    targetYaw += Math.round((yaw - targetYaw) / (2 * Math.PI)) * 2 * Math.PI;
+    targetPitch = Math.atan2(delta.y, Math.hypot(delta.x, delta.z));
     transit = true;
   }
   function point(x: number, y: number) {
@@ -85,6 +84,7 @@ export function pilot(
   }
   function down(e: PointerEvent) {
     if (e.button !== 0) return;
+    hint.hidden = true;
     canvas.setPointerCapture(e.pointerId);
     canvas.focus({ preventScroll: true });
     if (run) {
@@ -99,7 +99,14 @@ export function pilot(
       return;
     }
     if (!drag) {
-      canvas.style.cursor = point(e.clientX, e.clientY) == null ? 'grab' : 'pointer';
+      const id = point(e.clientX, e.clientY);
+      canvas.style.cursor = id == null ? 'grab' : 'pointer';
+      hint.hidden = id == null || e.pointerType === 'touch';
+      if (id != null) {
+        hint.textContent = stations[id].name + '  ↗';
+        hint.style.left = Math.min(innerWidth - 175, e.clientX + 16) + 'px';
+        hint.style.top = Math.min(innerHeight - 60, e.clientY + 15) + 'px';
+      }
       return;
     }
     const dx = e.clientX - drag.x,
@@ -123,7 +130,7 @@ export function pilot(
     if (hit != null) {
       travel(hit);
       choose(hit);
-    } else if (ray.intersectObject(globe, true).length) choose(5);
+    }
   }
   function wheel(e: WheelEvent) {
     if (run || e.ctrlKey || e.metaKey || paused) return;
@@ -151,6 +158,7 @@ export function pilot(
   }
   const keyup = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
   const blur = () => {
+    hint.hidden = true;
     keys.clear();
     drag = null;
   };
@@ -176,18 +184,7 @@ export function pilot(
     time += dt;
     if (transit) {
       const t = reduced ? 1 : 1 - Math.exp(-elapsed * 5);
-      // Follow a circular path around the projector instead of crossing through it.
-      bearing += (endBearing - bearing) * t;
-      const radius = T.MathUtils.lerp(
-        Math.hypot(camera.position.x, camera.position.z),
-        Math.hypot(destination.x, destination.z),
-        t
-      );
-      camera.position.set(
-        -Math.sin(bearing) * radius,
-        T.MathUtils.lerp(camera.position.y, destination.y, t),
-        -Math.cos(bearing) * radius
-      );
+      camera.position.lerp(destination, t);
       yaw += (targetYaw - yaw) * t;
       pitch += (targetPitch - pitch) * t;
       if (camera.position.distanceTo(destination) < 0.006 && Math.abs(yaw - targetYaw) < 0.002)
@@ -201,17 +198,16 @@ export function pilot(
         const v = camera.position;
         v.x += (right * Math.cos(yaw) - forward * Math.sin(yaw)) * stride;
         v.z += (-right * Math.sin(yaw) - forward * Math.cos(yaw)) * stride;
-        const scale = T.MathUtils.clamp(Math.hypot(v.x, v.z), 1.62, 5.24) / Math.hypot(v.x, v.z);
-        v.x *= scale;
-        v.z *= scale;
-        v.y = T.MathUtils.lerp(v.y, 2.04, 0.15);
+        v.x = T.MathUtils.clamp(v.x, -2.65, 2.65);
+        v.z = T.MathUtils.clamp(v.z, -0.72, 2.45);
+        v.y = T.MathUtils.lerp(v.y, 1.89, 0.15);
       }
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     camera.updateMatrixWorld();
     if (!transit) {
       const hit = point(canvas.clientWidth / 2, canvas.clientHeight / 2);
-      const closest = hit ?? wrap(Math.round(-yaw / step));
+      const closest = hit ?? focus;
       if (closest !== focus) {
         focus = closest;
         highlight(focus);
@@ -230,6 +226,13 @@ export function pilot(
   window.addEventListener('keydown', keydown, options);
   window.addEventListener('keyup', keyup, options);
   window.addEventListener('blur', blur, options);
+  canvas.addEventListener(
+    'pointerleave',
+    () => {
+      hint.hidden = true;
+    },
+    options
+  );
   canvas.addEventListener('pointerdown', down, options);
   canvas.addEventListener('pointermove', move, options);
   canvas.addEventListener('pointerup', up, options);
@@ -265,9 +268,10 @@ export function pilot(
     dispose() {
       cancelAnimationFrame(frame);
       events.abort();
+      hint.remove();
       run?.dispose();
       dispose();
       renderer.dispose();
-    }
+    },
   };
 }

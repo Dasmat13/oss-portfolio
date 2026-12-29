@@ -402,3 +402,14 @@
     font-size: 13px;
   }
 }
+.desk-hint {
+  position: fixed;
+  pointer-events: none;
+  padding: 8px 13px;
+  background: #0b0c22de;
+  border: 1px solid #bceeff65;
+  border-radius: 8px;
+  font: 600 13px var(--display);
+  color: #fff;
+  z-index: 2;
+}

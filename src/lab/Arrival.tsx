@@ -69,6 +69,25 @@ type Props = Reader & {
 export function Arrival({ launch, open, inspect, on, toggle, leaving, paused }: Props) {
   const [index, setIndex] = useState(0);
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const cube = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (still) return;
+    let dead = false,
+      cleanup: (() => void) | undefined;
+    import('./cluster')
+      .then(async ({ cluster }) => {
+        if (dead) return;
+        cleanup = await cluster(cube.current!);
+        if (dead) cleanup();
+      })
+      .catch(() => {
+        /* Keep the illustrated cover on devices without WebGL. */
+      });
+    return () => {
+      dead = true;
+      cleanup?.();
+    };
+  }, [still]);
   const body = useRef<HTMLElement>(null);
   const start = useRef(0);
   const wheel = useRef({ last: 0, delta: 0 });
@@ -132,6 +151,7 @@ export function Arrival({ launch, open, inspect, on, toggle, leaving, paused }: 
         <i />
         <i />
       </div>
+      {!still && <canvas ref={cube} className="cluster" aria-hidden="true" />}
       <Signals chapter={index} frozen={still || paused} />
       <header>
         <button className="brand-cp" onClick={() => go(0)} aria-label="Control Plane home">
@@ -151,7 +171,7 @@ export function Arrival({ launch, open, inspect, on, toggle, leaving, paused }: 
           <button onClick={() => open(2)}>Projects</button>
           <button onClick={() => open(4)}>Résumé</button>
           <button onClick={launch}>
-            <Box size={15} /> 3D lab
+            <Box size={15} /> 3D room
           </button>
         </nav>
         <div className="prefs">
