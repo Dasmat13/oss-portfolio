@@ -12,9 +12,64 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-28';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-29';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
+  {
+    "number": 62,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Control Plane \u00b7 From Go tools to Kubernetes review",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/62",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-28",
+    "closed_at": "2026-12-28",
+    "labels": []
+  },
+  {
+    "number": 61,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Orbital Odyssey \u00b7 Explore the lab and pilot two flight routes",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/61",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-28",
+    "closed_at": "2026-12-28",
+    "labels": []
+  },
+  {
+    "number": 60,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Explore the portfolio in a first-person 3D orbital lab",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/60",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-28",
+    "closed_at": "2026-12-28",
+    "labels": []
+  },
+  {
+    "number": 59,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Turn the portfolio homepage into a looping, animated OSS story",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/59",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-28",
+    "closed_at": "2026-12-28",
+    "labels": []
+  },
+  {
+    "number": 58,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Redesign the OSS portfolio around Kubernetes and Go contributions",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/58",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-28",
+    "closed_at": "2026-12-28",
+    "labels": []
+  },
   {
     "number": 6109,
     "repo": "llm-d/llm-d-router",
@@ -45,10 +100,10 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/community-plugins",
     "title": "chore(gitops-profiles): migrate workspace to Jest 30",
     "url": "https://github.com/backstage/community-plugins/pull/13143",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-12-24",
-    "closed_at": null,
+    "closed_at": "2026-12-28",
     "labels": [
       "owner/area-maintainers",
       "workspace/gitops-profiles"
