@@ -5,7 +5,8 @@ import { Monitor } from 'lucide-react';
 const Voyage = lazy(() => import('./Voyage').then((m) => ({ default: m.Voyage })));
 const Desktop = lazy(() => import('./Desktop').then((m) => ({ default: m.Desktop })));
 import type { Reader } from './Chapters';
-import { Arrival, AudioButton } from './Arrival';
+import { AudioButton } from './Arrival';
+import { Expedition } from './Expedition';
 import { sound, chime } from './audio';
 import type { Report } from './flight';
 import { Rocket, Pause, Play } from 'lucide-react';
@@ -35,8 +36,8 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [focus, setFocus] = useState(0);
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<'loading' | 'live' | 'fallback'>('loading');
-  const [boarding, setBoarding] = useState(!location.hash);
-  const [loadLab, setLoadLab] = useState(!!location.hash);
+  const [boarding, setBoarding] = useState(true);
+  const [loadLab, setLoadLab] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [audio, setAudio] = useState(false);
   const [mode, setMode] = useState<'lab' | 'brief' | 'flying' | 'pause' | 'finish'>('lab');
@@ -228,7 +229,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
         aria-label="First-person room. Drag to look, WASD to walk, scroll to cycle through screens, Enter to open."
       />
       {boarding && (
-        <Arrival
+        <Expedition
           on={audio}
           toggle={toggle}
           launch={launch}

@@ -27,14 +27,23 @@ export function AudioButton({ on, toggle }: { on: boolean; toggle: () => void })
   );
 }
 
-type Props = Reader & {
+export type Props = Reader & {
   launch: () => void;
   on: boolean;
   toggle: () => void;
   leaving: boolean;
   paused: boolean;
 };
-export function Arrival({ launch, open, inspect, on, toggle, leaving, paused }: Props) {
+export function Arrival({
+  launch,
+  open,
+  inspect,
+  on,
+  toggle,
+  leaving,
+  paused,
+  back,
+}: Props & { back?: () => void }) {
   const [index, setIndex] = useState(0);
   const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const backdrop = useRef<HTMLCanvasElement>(null);
@@ -128,8 +137,8 @@ export function Arrival({ launch, open, inspect, on, toggle, leaving, paused }: 
     >
       <canvas ref={backdrop} aria-hidden="true" data-paused={still || paused || leaving} />
       <header>
-        <button className="brand-cp" onClick={() => go(0)} aria-label="Portfolio home">
-          <Compass size={28} /> <span>Dasmat Hansda</span>
+        <button className="brand-cp" onClick={back ?? (() => go(0))} aria-label="Portfolio home">
+          <Compass size={28} /> <span>{back ? 'Back to ship' : 'Dasmat Hansda'}</span>
         </button>
         <nav>
           <button onClick={() => open(2)}>Projects</button>

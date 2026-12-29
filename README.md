@@ -2,7 +2,13 @@
 
 Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go systems engineering work at [dasmat13.github.io/oss-portfolio](https://dasmat13.github.io/oss-portfolio/).
 
-## Sailing homepage
+## Expedition
+
+Choose **Board the ship** to fly to the helm. Walk with WASD or the directional buttons and drag to look. The wheel and the M key open the chart. Select an island to approach it, then open the matching portfolio section. Go Harbor leads to CLI tools, Kubernetes Keep to pull requests, Cloud Falls to credentials and Upstream Summit to open-source highlights. The weather control cycles through sunset, daylight and a storm.
+
+Choose **Cabin** to enter the captain’s quarters. The chart, résumé, awards and workstation are interactive. The workstation launches the engineering studio. **Menu** provides direct access to every section, including on devices without WebGL 2. Choose **Read my story** for the six chapters.
+
+## Engineering story
 
 Scroll, swipe or use the arrow keys to move through six chapters. **Set sail** starts an illustrative whystuck diagnosis. The next chapter shows wiretrim masking fictional values. Both demos run in the browser with sample data.
 
