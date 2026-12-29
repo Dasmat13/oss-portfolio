@@ -44,7 +44,7 @@ const apps = {
   Studio: Palette,
 };
 export type App = keyof typeof apps;
-export type Action = App | 'Record' | 'Snapshot' | 'Badges' | 'Learning';
+export type Action = App | 'Voyage' | 'Record' | 'Snapshot' | 'Badges' | 'Learning';
 type Props = {
   initial: App;
   exit: () => void;

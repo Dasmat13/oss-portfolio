@@ -1108,6 +1108,11 @@ export function room(scene: T.Scene, reduced: boolean) {
     ],
     0.008
   );
+  object(
+    screens.find((m) => m.userData.index === 7)!,
+    'Set sail · Open source voyage',
+    'Voyage'
+  );
   object(rack.children[0] as T.Mesh, 'Kubernetes playground', 'Cluster');
   object(pass.children[0] as T.Mesh, 'Passport', 'Passport');
   object(journal.children[0] as T.Mesh, 'Project explorer', 'Projects');

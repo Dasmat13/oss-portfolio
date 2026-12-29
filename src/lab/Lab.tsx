@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback } from 'react';
 import type { Action, App } from './Desktop';
 import { playRecord } from './beats';
 import { Monitor } from 'lucide-react';
+const Voyage = lazy(() => import('./Voyage').then((m) => ({ default: m.Voyage })));
 const Desktop = lazy(() => import('./Desktop').then((m) => ({ default: m.Desktop })));
 import type { Reader } from './Chapters';
 import { Arrival, AudioButton } from './Arrival';
@@ -42,6 +43,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [report, setReport] = useState<Report>({ passed: 0, hits: 0, total: 8, complete: false });
   const [advanced, setAdvanced] = useState(false);
   const [best, setBest] = useState([0, 0]);
+  const [voyage, setVoyage] = useState(false);
   const [app, setApp] = useState<App | null>(null);
   const [found, foundSet] = useState<number[]>([]);
   const [theme, style] = useState(0);
@@ -74,7 +76,8 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const act = useCallback(
     (a: Action) => {
       setMenu(false);
-      if (a === 'Badges') open(3);
+      if (a === 'Voyage') setVoyage(true);
+      else if (a === 'Badges') open(3);
       else if (a === 'Learning') open(5);
       else if (a === 'Snapshot') engine.current?.capture();
       else if (a === 'Record') record();
@@ -92,7 +95,12 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       );
   }, [found, notify]);
   const blocked =
-    paused || app !== null || menu || (boarding && !leaving) || (mode !== 'lab' && mode !== 'flying');
+    voyage ||
+    paused ||
+    app !== null ||
+    menu ||
+    (boarding && !leaving) ||
+    (mode !== 'lab' && mode !== 'flying');
   function toggle() {
     sound(!audio);
     setAudio(!audio);
@@ -139,7 +147,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     };
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
-  }, [mode, paused, app, intro]);
+  }, [mode, paused, app, intro, voyage]);
   useEffect(() => {
     if (!intro || boarding) return;
     if (status === 'fallback') {
@@ -185,6 +193,10 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     const key = (e: KeyboardEvent) => {
       if (paused) return;
       if (e.key === 'Escape') {
+        if (voyage) {
+          setVoyage(false);
+          return;
+        }
         if (app) {
           setApp(null);
           return;
@@ -206,7 +218,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [mode, paused, app, intro]);
+  }, [mode, paused, app, intro, voyage]);
   const show = menu || status === 'fallback';
   return (
     <main className="lab" inert={paused}>
@@ -239,6 +251,11 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
           </button>
         </div>
       )}
+      {voyage && (
+        <Suspense fallback={<div className="boot">Setting sail…</div>}>
+          <Voyage paused={paused} open={open} exit={() => setVoyage(false)} />
+        </Suspense>
+      )}
       {app && (
         <Suspense fallback={<div className="boot">Starting DasmatOS…</div>}>
           <Desktop
@@ -262,7 +279,10 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
         </Suspense>
       )}
       {mode === 'lab' ? (
-        <div inert={boarding || intro || !!app} style={{ visibility: intro || app ? 'hidden' : undefined }}>
+        <div
+          inert={boarding || intro || !!app || voyage}
+          style={{ visibility: intro || app || voyage ? 'hidden' : undefined }}
+        >
           <header className="flight-top">
             <button
               className="lab-brand"
@@ -433,6 +453,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   >
                     IST auto
                   </button>
+                  <button onClick={() => act('Voyage')}>Set sail</button>
                   <button onClick={() => act('Snapshot')}>Photo</button>
                   <button onClick={() => act('Record')}>{playing ? 'Stop music' : 'Lo-fi'}</button>
                   {[

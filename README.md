@@ -39,6 +39,10 @@ Enter the room and select the central monitor or the DasmatOS button. Use the do
 
 Room lighting follows India Standard Time on entry. Use the clock to override it or choose **IST auto** to resume. The skyline and weather are artistic simulations. Music and room sounds have separate controls.
 
+## Sailing route
+
+Click the framed mural above the sofa or choose **Stations → Set sail**. Swipe, scroll, use the arrows or select one of the four diamonds to move between stories. Each story opens an existing portfolio section. Close the section to return to the same stop. Select **Room** or press Escape to leave the voyage. The sea and ship load on demand and respect reduced motion.
+
 ## Flight deck
 
 Launch Orbit to fly through eight gates. Move the mouse, drag on a touchscreen or use WASD to align the ship with the targeting brackets. They turn green when you’re on course. Press Space to pause or use the on-screen pause button.
