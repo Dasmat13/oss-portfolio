@@ -1,5 +1,7 @@
+import { seaLife, templeIsland } from './seaLife';
 import * as T from 'three';
 import { cutter } from './cutter';
+import duskURL from './art/voyage.webp';
 import skyURL from './art/trade.webp';
 import islandsURL from './art/islands.webp';
 
@@ -7,14 +9,56 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(43, 1, 0.1, 210);
-  const { boat, flutter } = cutter();
+  const { boat, flutter, dye } = cutter();
+  const wildlife = seaLife(scene);
+  const temple = templeIsland();
+  scene.add(temple);
   const sun = new T.DirectionalLight(0xffefcd, 2.45);
   sun.position.set(5, 8, 4);
   scene.add(boat, sun, new T.HemisphereLight(0xfff7ef, 0x8ecfea, 1.75));
   const loader = new T.TextureLoader();
   const sky = loader.load(skyURL);
   sky.colorSpace = T.SRGBColorSpace;
-  scene.background = sky;
+  const dusk = loader.load(duskURL);
+  dusk.colorSpace = T.SRGBColorSpace;
+  let setting = 0;
+  const twilight = { value: 0 },
+    night = { value: 0 },
+    morning = { value: 0 };
+  const horizon = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      depthWrite: false,
+      depthTest: false,
+      uniforms: {
+        noon: { value: sky },
+        evening: { value: dusk },
+        twilight,
+        night,
+        morning,
+        skyUV: { value: new T.Vector4() },
+      },
+      vertexShader: `varying vec2 v;
+ void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+      fragmentShader: `varying vec2 v;
+ uniform sampler2D noon, evening;
+ uniform vec4 skyUV;
+ uniform float twilight,night,morning;
+ void main(){
+ vec2 p=v*skyUV.xy+skyUV.zw;
+ vec3 c=texture2D(noon,p).rgb;
+ vec3 dusk=texture2D(evening,vec2(p.x,.17+.83*p.y)).rgb;
+ dusk=mix(dusk,dusk*vec3(1.2,1.47,1.17),morning);
+ c=mix(c,dusk,twilight);
+ c=mix(c,vec3(.008,.017,.069)+.21*dusk.bgr,night);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  horizon.frustumCulled = false;
+  horizon.renderOrder = -100;
+  scene.add(horizon);
   const atlas = loader.load(islandsURL);
   atlas.colorSpace = T.SRGBColorSpace;
   const lands = Array.from({ length: 4 }, (_, i) => {
@@ -35,6 +79,8 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       course: { value: 0 },
       speed: { value: 1 },
       overview: { value: 0 },
+      twilight,
+      night,
     },
     vertexShader: `
  uniform float time;
@@ -47,7 +93,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
  }`,
     fragmentShader: `
  varying vec3 world;
- uniform float time,course,speed,overview;
+ uniform float time,course,speed,overview,twilight,night;
  uniform vec3 vessel;
  void main(){
  vec2 a=world.xz-vessel.xz;
@@ -68,6 +114,8 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
  c*=.33+.67*smoothstep(.4,1.75,length((a-vec2(-.75,.27))*vec2(.45,1.)));
  c=mix(c,vec3(.9,1.,1.),clamp(foam*(1.+.4*r)+smoothstep(2.55,2.82,w+.45*r),0.,1.));
  c=mix(c,vec3(.35,.71,.89),smoothstep(24.,103.,d));
+ c=mix(c,c*vec3(.85,.33,.42)+gloss*vec3(1.,.27,.04)*(.27+.64*smoothstep(.2,1.9,w)),twilight*(1.-overview));
+ c=mix(c,c*vec3(.18,.28,.65),night*(1.-overview));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -90,6 +138,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     target = new T.Vector3(),
     ray = new T.Raycaster(),
     plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  let docked = -1;
   let waiting: [number, number, number] | undefined;
   const keys = new Set<string>();
   function point(x: number, y: number) {
@@ -103,6 +152,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       return;
     }
     berth = id;
+    docked = -1;
     target.copy(point(T.MathUtils.clamp(x, 0.08, 0.92), T.MathUtils.clamp(y, 0.22, 0.8)));
   }
   function key(e: KeyboardEvent) {
@@ -127,6 +177,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     [0.8, 0.32],
     [0.2, 0.72],
     [0.8, 0.72],
+    [0.5, 0.29],
   ];
   function draw(now: number) {
     if (!canvas.isConnected) return;
@@ -165,9 +216,24 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     const sy = phone ? 1.28 : 1.82;
     sky.repeat.set(Math.min(1, (w / h) * 1.32), sy);
     sky.offset.set(1 - sky.repeat.x, 1 - sy);
+    horizon.material.uniforms.skyUV.value.set(sky.repeat.x, sy, sky.offset.x, 1 - sy);
+    for (const [uniform, to] of [
+      [twilight, Number([1, 2, 4].includes(setting))],
+      [morning, Number(setting === 4)],
+      [night, Number(setting === 2)],
+    ] as const)
+      uniform.value = freeze ? to : T.MathUtils.damp(uniform.value, to, 1.4, dt);
+    sun.color.setRGB(1, 1 - 0.49 * twilight.value, 1 - 0.67 * twilight.value);
+    sun.intensity = 2.4 - night.value * 1.6;
+    // Intersect the sea only after the camera has tilted toward the chart.
     const unit = zoom < 0.86 ? 1 : point(0.6, 0.5).distanceTo(point(0.5, 0.5));
     const scale = mix(1, Math.min(0.53, unit * 0.31), zoom);
     const spots = zoom < 0.86 ? [] : coords.map(([x, y]) => point(x, mix(0.55, y, zoom)));
+    temple.visible = zoom > 0.91;
+    if (temple.visible) {
+      temple.position.copy(spots[4]);
+      temple.scale.setScalar((Math.min(1.35, unit * 0.93) * (zoom - 0.91)) / 0.09);
+    }
     lands.forEach((land, i) => {
       const wide = unit * (phone ? 2.95 : 1.74);
       const visible = zoom > 0.86;
@@ -204,8 +270,11 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
         );
       }
       const near = spots.findIndex((s) => pos.distanceTo(s) < unit * 0.78);
-      if (near !== -1 && (near === berth || berth === -1)) {
+      if (near === -1) docked = -1;
+      if (near !== -1 && near !== docked && (near === berth || berth === -1)) {
         pause = true;
+        docked = near;
+        target.copy(pos);
         arrive(near);
       }
     } else if (!play) {
@@ -220,6 +289,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     boat.rotation.z = 0.041 * Math.sin(t * 1.67);
     boat.rotation.x = 0.052 * Math.cos(t * 1.42);
     flutter(t);
+    wildlife(t, zoom, phone);
     water.uniforms.overview.value = zoom;
     water.uniforms.time.value = t;
     water.uniforms.vessel.value.copy(pos);
@@ -230,6 +300,10 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
   frame = requestAnimationFrame(draw);
   return {
     sail,
+    dye,
+    skyMode: (n: number) => {
+      setting = n;
+    },
     settings(game: boolean, still: boolean, paused: boolean) {
       if (play !== game || paused) clear();
       if (!game) {
@@ -255,6 +329,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
         }
       });
       atlas.dispose();
+      dusk.dispose();
       sky.dispose();
       renderer.dispose();
     },

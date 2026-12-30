@@ -1,4 +1,6 @@
 import { Challenge, Route, Story } from './Crossing';
+import { Odyssey } from './Odyssey';
+import { merges, recall, save } from './ledger';
 import { ports } from './ports';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -35,7 +37,7 @@ const islands = [
   ['Cloud Falls', 'Azure and certifications', 3],
   ['Upstream Summit', 'Open source and review', 7],
 ] as const;
-type Panel = 'quest' | 'map' | 'index' | null;
+type Panel = 'adventure' | 'quest' | 'map' | 'index' | null;
 type View = 'cover' | 'ship' | 'log';
 const names = ['At the helm', 'Captain’s cabin', 'The bow', ...islands.map((p) => p[0])];
 function Air({ still, scene }: { still: boolean; scene: number }) {
@@ -112,7 +114,18 @@ export function Expedition(
 ) {
   const [sailing, sail] = useState(false);
   const [available, enable] = useState(false);
-  const [landed, land] = useState<number[]>([]);
+  const [landed, land] = useState(() => recall('ports').filter((n) => n < 5));
+  const [won, mark] = useState(() => recall('marks').filter((n) => n < 7));
+  const [pigment, dye] = useState(() => Math.min(4, recall('color')[0] || 0));
+  const [start, begin] = useState(10);
+  const [climate, change] = useState(0);
+  function adventure(n: number) {
+    begin(n);
+    show('adventure');
+  }
+  useEffect(() => save('ports', landed), [landed]);
+  useEffect(() => save('marks', won), [won]);
+
   const ocean = useRef<HTMLCanvasElement>(null);
   const fleet = useRef<ReturnType<typeof tide> | null>(null);
   const [index, setIndex] = useState(0);
@@ -147,6 +160,18 @@ export function Expedition(
   const actions = useRef<(n: number) => void>(() => {});
   const oceanActive = view === 'cover';
   useEffect(() => {
+    if (available && oceanActive) fleet.current?.skyMode(sailing ? 0 : climate);
+  }, [available, oceanActive, sailing, climate]);
+  useEffect(() => {
+    if (available && oceanActive) fleet.current?.dye(pigment);
+    save('color', [pigment]);
+  }, [available, pigment, oceanActive]);
+  useEffect(() => {
+    if (!oceanActive || index !== 0 || still || panel || sailing || props.paused) return;
+    const id = window.setInterval(() => change((n) => (n + 1) % 5), 24000);
+    return () => clearInterval(id);
+  }, [oceanActive, index, still, panel, sailing, props.paused, climate]);
+  useEffect(() => {
     if (!oceanActive) return;
     let dead = false;
     enable(false);
@@ -154,7 +179,10 @@ export function Expedition(
       .then(({ tide }) => {
         if (dead) return;
         fleet.current = tide(ocean.current!, (id) => {
+          begin(id);
+          show('adventure');
           land((old) => (old.includes(id) ? old : [...old, id]));
+          if (id === 4) return;
           sail(false);
           setIndex(id + 1);
           chime(id + 1);
@@ -230,7 +258,7 @@ export function Expedition(
   }, [ready, weather, still, panel, props.paused, props.leaving]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (props.paused || props.leaving) return;
+      if (props.paused || props.leaving || panel === 'adventure') return;
       if (
         view === 'cover' &&
         !sailing &&
@@ -265,6 +293,7 @@ export function Expedition(
   return (
     <div
       data-scene={index}
+      data-climate={sailing ? 0 : climate}
       className={
         'expedition ' +
         view +
@@ -311,7 +340,22 @@ export function Expedition(
             />
           )}
           {index === 0 && <div className="haze" />}
-          <Air scene={index} still={still || props.paused || !!panel || sailing} />
+          {!index && !sailing && (
+            <div className="skyfx" aria-hidden="true">
+              <i />
+              {climate === 2 &&
+                merges.map((pr, i) => (
+                  <b
+                    key={pr.url}
+                    style={{ left: ((i * 0.618) % 1) * 100 + '%', top: ((i * 0.317) % 1) * 100 + '%' }}
+                  />
+                ))}
+            </div>
+          )}
+          <Air
+            scene={index === 0 && climate === 3 ? 1 : index}
+            still={still || props.paused || !!panel || sailing}
+          />
           <div key={index} className={'sea-cut ' + (direction < 0 ? 'reverse' : '')} aria-hidden="true" />
         </>
       ) : (
@@ -342,7 +386,13 @@ export function Expedition(
             <button aria-label="Sea chart" onClick={() => show('map')}>
               <Map /> <span>Sea chart</span>
             </button>
-            <button onClick={() => read(2)}>Projects</button>
+            <button onClick={() => adventure(9)}>Recruiter</button>
+            {view === 'cover' && !index && !sailing && (
+              <button aria-label="Cycle sky" className="seasons" onClick={() => change((climate + 1) % 5)}>
+                <Sunset />
+                {['Day', 'Sunset', 'Night', 'Storm', 'Dawn'][climate]}
+              </button>
+            )}
             <button onClick={() => read(4)}>Résumé</button>
           </nav>
           {view === 'ship' && (
@@ -377,20 +427,27 @@ export function Expedition(
                   onClick={() => fleet.current?.sail(i % 2 ? 0.8 : 0.2, i < 2 ? 0.32 : 0.72, i)}
                 >
                   <span>{landed.includes(i) ? '✓' : '0' + (i + 1)}</span>
-                  {port.name}
+                  {['Go Harbor', 'Kubernetes Kingdom', 'Cloud City', 'Open Source Castle'][i]}
                 </button>
               ))}
+            </div>
+            <div className="sail-tools">
+              <button onClick={() => adventure(5)}>Dive</button>
+              <button onClick={() => fleet.current?.sail(0.5, 0.29, 4)}>
+                {landed.includes(4) ? '✓ ' : ''}Odisha Island
+              </button>
+              <button onClick={() => adventure(7)}>Shipyard</button>
             </div>
             <footer className="pilot-bar">
               <button onClick={() => sail(false)}>
                 <ChevronLeft /> Return
               </button>
-              {landed.length === 4 ? (
+              {landed.length === 5 ? (
                 <button className="gold" onClick={props.launch}>
                   Enter studio <ArrowRight />
                 </button>
               ) : (
-                <span>Tap the sea or use WASD to sail · {landed.length}/4 ports</span>
+                <span>Tap the sea or use WASD to sail · {landed.length}/5 ports</span>
               )}
               <button onClick={() => go(0)}>
                 <ShipWheel /> Board ship
@@ -441,8 +498,8 @@ export function Expedition(
                 <span>{index ? ports[index - 1].name : 'Scroll for story'}</span>
               </div>
               <Route index={index} solved={props.solved} jump={jump} />
-              <button aria-label="Engineering demos" className="log" onClick={() => setView('log')}>
-                <BookOpen /> Engineering demos <ArrowUpRight />
+              <button aria-label="Open Odyssey" className="log atlas-launch" onClick={() => adventure(10)}>
+                <BookOpen /> Odyssey {won.length > 0 && won.length + '/7'}
               </button>
             </footer>
           </>
@@ -545,7 +602,24 @@ export function Expedition(
           }}
         />
       )}
-      {panel && panel !== 'quest' && (
+      {panel === 'adventure' && (
+        <Odyssey
+          start={start}
+          close={() => show(null)}
+          still={still}
+          won={won}
+          earn={(n) => mark((old) => (old.includes(n) ? old : [...old, n]))}
+          read={read}
+          color={pigment}
+          dye={dye}
+          demos={() => {
+            show(null);
+            sail(false);
+            setView('log');
+          }}
+        />
+      )}
+      {panel && panel !== 'quest' && panel !== 'adventure' && (
         <div
           className="sheet"
           onClick={(e) => {
@@ -576,10 +650,27 @@ export function Expedition(
                     </button>
                   ))}
                 </div>
+                <button className="gold" onClick={() => adventure(10)}>
+                  Explore all missions →
+                </button>
                 <p>Choose an island to sail there.　{seen.length} of 4 visited.</p>
               </>
             ) : (
               <div className="links">
+                <button onClick={() => adventure(10)}>Odyssey atlas</button>
+                <button onClick={() => adventure(9)}>Recruiter view</button>
+                <button onClick={() => adventure(7)}>Shipyard</button>
+                <button
+                  onClick={() => {
+                    change((climate + 1) % 5);
+                    show(null);
+                    setIndex(0);
+                    sail(false);
+                    setView('cover');
+                  }}
+                >
+                  Sky · {['Day', 'Sunset', 'Night', 'Storm', 'Sunrise'][climate]} →
+                </button>
                 {stations.map((s, i) => (
                   <button key={s.id} onClick={() => read(i)}>
                     {s.name}

@@ -8,6 +8,7 @@ export function sound(on: boolean) {
     master = context.createGain();
     master.gain.value = 0;
     master.connect(context.destination);
+    shore(context, master);
     for (const frequency of [55, 82.41, 110, 164.81, 220.25, 329.63]) {
       const osc = context.createOscillator(),
         level = context.createGain();
@@ -46,4 +47,34 @@ export function chime(index: number, launch = false) {
     osc.start(start);
     osc.stop(start + 2);
   });
+}
+
+// Swells wash across the stereo field. The hull resonates briefly on the backslope.
+function shore(ctx: AudioContext, out: GainNode) {
+  const duration = 16;
+  for (const side of [-1, 1]) {
+    const clip = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate),
+      samples = clip.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / ctx.sampleRate,
+        swell = 0.5 + 0.5 * Math.sin((t * Math.PI) / 2 + side * 0.84);
+      low += 0.078 * (Math.random() * 2 - 1 - low);
+      const s = t - (side < 0 ? 2 : 11);
+      const creak =
+        s > 0 && s < 1
+          ? Math.sin(Math.PI * s) ** 3 *
+            Math.sin(2 * Math.PI * (152 * s - 40 * s * s) + 2 * Math.sin(42 * s)) *
+            0.022
+          : 0;
+      samples[i] = (low * (0.07 + 0.21 * swell * swell) + creak) * Math.min(1, t * 6, (duration - t) * 6);
+    }
+    const src = ctx.createBufferSource(),
+      pan = ctx.createStereoPanner();
+    src.buffer = clip;
+    src.loop = true;
+    pan.pan.value = side * 0.74;
+    src.connect(pan).connect(out);
+    src.start();
+  }
 }

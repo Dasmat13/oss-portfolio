@@ -3,14 +3,21 @@ import * as T from 'three';
 const V = T.Vector3;
 type Point = [number, number, number];
 
-function sailcloth(red: boolean) {
+function sailcloth(red: boolean, id = 0) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 768;
   const ctx = canvas.getContext('2d')!;
   const wash = ctx.createLinearGradient(0, 0, 500, 768);
-  wash.addColorStop(0, red ? '#ff6426' : '#ffffef');
-  wash.addColorStop(0.55, red ? '#ed301d' : '#ffefc4');
-  wash.addColorStop(1, red ? '#98122a' : '#dda163');
+  const palette = [
+    ['#ff6426', '#ed301d', '#98122a'],
+    ['#74ffe1', '#00a8ac', '#004866'],
+    ['#fff791', '#eda90a', '#bb5812'],
+    ['#ee9fff', '#9853f0', '#49117b'],
+    ['#fffdf0', '#f4e4ba', '#ae92ba'],
+  ][id];
+  wash.addColorStop(0, red ? palette[0] : '#ffffef');
+  wash.addColorStop(0.55, red ? palette[1] : '#ffefc4');
+  wash.addColorStop(1, red ? palette[2] : '#dda163');
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, 768, 768);
   for (let i = 0; i < 768; i += 64) {
@@ -136,5 +143,14 @@ export function cutter() {
     for (let i = 0; i < p.count; i++) p.setZ(i, 0.14 * Math.sin(t * 5 + p.getX(i) * 5) * (0.24 - p.getX(i)));
     p.needsUpdate = true;
   }
-  return { boat, flutter };
+  let pigment = 0;
+  function dye(id: number) {
+    if (id === pigment) return;
+    pigment = id;
+    const cloth = sailcloth(true, id);
+    scarlet.map?.dispose();
+    scarlet.map = scarlet.emissiveMap = cloth.map;
+    cloth.dispose();
+  }
+  return { boat, flutter, dye };
 }
