@@ -4,7 +4,9 @@ Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go system
 
 ## Expedition
 
-Scroll, swipe or press the arrow keys to loop through four illustrated stops. Each stop opens a portfolio section, offers an engineering challenge and lets you board the ship at that island. Solve all four challenges to unlock the Aurora studio for this visit.
+Choose **Set sail** to pull back from the boat and explore the archipelago. Tap the water, use WASD or press arrow keys to steer. Choose a port by name to sail there automatically. Use **Keep sailing** to return to the sea. After visiting all four ports, the sailing view offers a shortcut to the engineering studio. Press Escape to return to the title.
+
+Scroll, swipe or press the arrow keys to loop through four illustrated stops. Each stop offers a portfolio section and an optional engineering challenge. Solve all four challenges to unlock the Aurora studio for this visit.
 
 Choose **Board ship** to fly to the helm. Walk with WASD or the directional buttons and drag to look. The wheel and the M key open the chart. Select an island to approach it, then open the matching portfolio section. Go Harbor leads to CLI tools, Kubernetes Keep to pull requests, Cloud Falls to credentials and Upstream Summit to open-source highlights. The weather control cycles through sunset, daylight and a storm.
 

@@ -1,0 +1,168 @@
+.expedition.cover[data-scene='0'] {
+  --rum: #ffeab0;
+  overflow: hidden;
+}
+.expedition .tide,
+.haze {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s;
+  pointer-events: none;
+}
+.expedition .tide.active,
+.expedition .haze {
+  opacity: 1;
+}
+.haze {
+  background:
+    linear-gradient(90deg, #002142d9, #052c5585 30%, transparent 64%),
+    linear-gradient(#001c426b, transparent 23%, transparent 76%, #00142ec9);
+}
+.lab .cover[data-scene='0'] .title h1 {
+  font-size: min(10vw, 15dvh);
+  color: white;
+}
+.lab .cover[data-scene='0'] .title h1 em {
+  color: #ffefc6;
+}
+.lab .expedition.cover[data-scene='0'] button.gold {
+  background: #fa4929;
+  color: white;
+  box-shadow: 0 6px 24px #42271952;
+  border: 1px solid #ffb69285;
+}
+.lab .expedition.cover[data-scene='0'] button.gold:hover {
+  background: #da3212;
+}
+.lab .cover.sailing {
+  touch-action: none;
+}
+.lab .cover.sailing canvas.tide {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.sailing .haze {
+  background: linear-gradient(#00172bcc, transparent 22%, transparent 74%, #00172bcc);
+}
+.lab .archipelago button,
+.lab .pilot-bar button {
+  color: white;
+  border: 1px solid #fff3d599;
+  background: #071d34e6;
+  border-radius: 30px;
+  padding: 0 18px;
+  min-height: 42px;
+  pointer-events: auto;
+}
+.lab .archipelago button {
+  position: absolute;
+  translate: -50% -25%;
+  left: 20%;
+  top: 32%;
+  animation: land-in 1.04s both;
+}
+.lab .archipelago button:nth-child(even) {
+  left: 80%;
+}
+.lab .archipelago button:nth-child(n + 3) {
+  top: 72%;
+}
+.lab .archipelago button:before {
+  content: '';
+  position: absolute;
+  inset: -10vh 0 100%;
+}
+.archipelago button span {
+  color: #ffe49b;
+  font: 600 12px monospace;
+}
+@keyframes land-in {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.pilot-bar {
+  justify-content: space-between;
+  color: #fff;
+  font-size: 15px;
+  text-shadow: 0 2px 4px #000;
+}
+@media (max-aspect-ratio: 1/1) {
+  .haze {
+    background: linear-gradient(#041635aa, transparent 18%, transparent 35%, #00203fbb 54%, #031b34ee 80%);
+  }
+  .lab .cover[data-scene='0'] .title h1 {
+    font-size: min(12vw, 8.5dvh);
+  }
+  .lab .archipelago button,
+  .lab .pilot-bar button {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .lab .archipelago button {
+    width: 38%;
+    line-height: 1.1;
+  }
+  .pilot-bar {
+    font-size: 11px;
+    text-align: center;
+    gap: 4px;
+  }
+  .pilot-bar button {
+    flex-shrink: 0;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .lab .cover[data-scene='0'] .title h1 {
+    font-size: 10dvh;
+  }
+  .pilot-bar {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab .archipelago button {
+    animation: none;
+  }
+  .expedition .tide {
+    transition: none;
+  }
+}
+@media (max-width: 370px) {
+  .lab .pilot-bar button {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .lab .pilot-bar button svg {
+    width: 14px;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 660px) {
+  .lab .cover[data-scene='0'] .title small {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .lab .cover[data-scene='0'] .title p {
+    max-width: 34ch;
+  }
+}
+.lab .cover:not([data-scene='0']) canvas.tide {
+  opacity: 0;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .lab .cover .title.story-copy button.board-here {
+    display: flex;
+    margin-top: 1vh;
+    min-height: 26px;
+    font-size: 12px;
+  }
+}

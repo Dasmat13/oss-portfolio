@@ -26,6 +26,8 @@ import { METRICS } from '../data/portfolioData';
 import { chime } from './audio';
 import type { deck } from './deck';
 import './expedition.css';
+import './winds.css';
+import type { tide } from './tide';
 
 const islands = [
   ['Go Harbor', 'Tools for debugging clusters', 1],
@@ -106,17 +108,26 @@ function Air({ still, scene }: { still: boolean; scene: number }) {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 export function Expedition(
-  props: Props & { solved: number[]; earn: (n: number) => void; unlock: () => void }
+  props: Props & { solved: number[]; earn: (n: number) => void; unlock: () => void },
 ) {
+  const [sailing, sail] = useState(false);
+  const [available, enable] = useState(false);
+  const [landed, land] = useState<number[]>([]);
+  const ocean = useRef<HTMLCanvasElement>(null);
+  const fleet = useRef<ReturnType<typeof tide> | null>(null);
   const [index, setIndex] = useState(0);
   const [quiz, ask] = useState(0);
   const [direction, turn] = useState(1);
-  const jump = useCallback((n: number) => {
-    const i = (n + 5) % 5;
-    turn(n > index ? 1 : -1);
-    setIndex(i);
-    chime(i);
-  }, [index]);
+  const jump = useCallback(
+    (n: number) => {
+      sail(false);
+      const i = (n + 5) % 5;
+      turn(n > index ? 1 : -1);
+      setIndex(i);
+      chime(i);
+    },
+    [index],
+  );
   function play(n: number) {
     ask(n);
     show('quest');
@@ -134,7 +145,39 @@ export function Expedition(
     engine = useRef<ReturnType<typeof deck> | null>(null);
   const [hint, label] = useState('');
   const actions = useRef<(n: number) => void>(() => {});
+  const oceanActive = view === 'cover';
+  useEffect(() => {
+    if (!oceanActive) return;
+    let dead = false;
+    enable(false);
+    import('./tide')
+      .then(({ tide }) => {
+        if (dead) return;
+        fleet.current = tide(ocean.current!, (id) => {
+          land((old) => (old.includes(id) ? old : [...old, id]));
+          sail(false);
+          setIndex(id + 1);
+          chime(id + 1);
+        });
+        enable(true);
+      })
+      .catch(() => {
+        if (!dead) {
+          enable(false);
+          sail(false);
+        }
+      });
+    return () => {
+      dead = true;
+      fleet.current?.dispose();
+      fleet.current = null;
+    };
+  }, [oceanActive]);
+  useEffect(() => {
+    fleet.current?.settings(sailing, still, index !== 0 || !!panel || props.paused || props.leaving);
+  }, [sailing, still, panel, props.paused, props.leaving, available, index]);
   function go(i: number) {
+    sail(false);
     show(null);
     setView('ship');
     travel(i);
@@ -190,6 +233,7 @@ export function Expedition(
       if (props.paused || props.leaving) return;
       if (
         view === 'cover' &&
+        !sailing &&
         !panel &&
         !e.repeat &&
         !e.metaKey &&
@@ -202,28 +246,36 @@ export function Expedition(
             ? 0
             : e.key === 'End'
               ? 4
-              : index + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1)
+              : index + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1),
         );
       }
       if (e.key === 'Escape') {
         if (panel) show(null);
+        else if (sailing) sail(false);
         else setView('cover');
       }
       if (view === 'ship' && !e.repeat && e.key.toLowerCase() === 'm') show(panel ? null : 'map');
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [view, panel, props.paused, props.leaving, index, jump]);
+  }, [view, panel, props.paused, props.leaving, index, jump, sailing]);
   const down = useRef([0, 0]),
     scroll = useRef(-1000);
   if (view === 'log') return <Arrival {...props} back={() => setView('cover')} />;
   return (
     <div
       data-scene={index}
-      className={'expedition ' + view + (props.leaving ? ' departing' : '') + (still ? ' still' : '')}
+      className={
+        'expedition ' +
+        view +
+        (sailing ? ' sailing' : '') +
+        (props.leaving ? ' departing' : '') +
+        (still ? ' still' : '')
+      }
       onWheel={(e) => {
         if (
           view === 'cover' &&
+          !sailing &&
           !panel &&
           !props.paused &&
           !e.ctrlKey &&
@@ -236,7 +288,7 @@ export function Expedition(
       }}
       onTouchStart={(e) => (down.current = [e.touches[0].clientX, e.touches[0].clientY])}
       onTouchEnd={(e) => {
-        if (view !== 'cover' || panel || props.paused || e.touches.length) return;
+        if (view !== 'cover' || sailing || panel || props.paused || e.touches.length) return;
         const x = down.current[0] - e.changedTouches[0].clientX,
           y = down.current[1] - e.changedTouches[0].clientY;
         const delta = Math.abs(x) > Math.abs(y) ? x : y;
@@ -250,7 +302,16 @@ export function Expedition(
               <div key={i} data-view={i} className={i === index ? 'current' : ''} />
             ))}
           </div>
-          <Air scene={index} still={still || props.paused || !!panel} />
+          {oceanActive && (
+            <canvas
+              className={'tide ' + (available ? 'active' : '')}
+              ref={ocean}
+              aria-hidden="true"
+              onPointerDown={(e) => fleet.current?.sail(e.clientX / innerWidth, e.clientY / innerHeight)}
+            />
+          )}
+          {index === 0 && <div className="haze" />}
+          <Air scene={index} still={still || props.paused || !!panel || sailing} />
           <div key={index} className={'sea-cut ' + (direction < 0 ? 'reverse' : '')} aria-hidden="true" />
         </>
       ) : (
@@ -266,6 +327,7 @@ export function Expedition(
           <button
             className="crest"
             onClick={() => {
+              sail(false);
               setIndex(0);
               setView('cover');
             }}
@@ -273,7 +335,7 @@ export function Expedition(
           >
             <ShipWheel />
             <span>
-              Dasmat Hansda<small>Engineering portfolio</small>
+              Dasmat Hansda<small>Odisha · India</small>
             </span>
           </button>
           <nav>
@@ -306,10 +368,47 @@ export function Expedition(
             <span>Menu</span>
           </button>
         </header>
-        {view === 'cover' ? (
+        {sailing ? (
+          <>
+            <div className="archipelago">
+              {ports.map((port, i) => (
+                <button
+                  key={port.name}
+                  onClick={() => fleet.current?.sail(i % 2 ? 0.8 : 0.2, i < 2 ? 0.32 : 0.72, i)}
+                >
+                  <span>{landed.includes(i) ? '✓' : '0' + (i + 1)}</span>
+                  {port.name}
+                </button>
+              ))}
+            </div>
+            <footer className="pilot-bar">
+              <button onClick={() => sail(false)}>
+                <ChevronLeft /> Return
+              </button>
+              {landed.length === 4 ? (
+                <button className="gold" onClick={props.launch}>
+                  Enter studio <ArrowRight />
+                </button>
+              ) : (
+                <span>Tap the sea or use WASD to sail · {landed.length}/4 ports</span>
+              )}
+              <button onClick={() => go(0)}>
+                <ShipWheel /> Board ship
+              </button>
+            </footer>
+          </>
+        ) : view === 'cover' ? (
           <>
             {index > 0 ? (
               <Story
+                resume={
+                  landed.length
+                    ? () => {
+                        setIndex(0);
+                        sail(true);
+                      }
+                    : undefined
+                }
                 id={index - 1}
                 won={props.solved.includes(index - 1)}
                 play={() => play(index - 1)}
@@ -318,20 +417,17 @@ export function Expedition(
               />
             ) : (
               <section className="title">
-                <small>Go　 /　 Kubernetes　 /　 Open source</small>
+                <small>Open source engineer</small>
                 <h1>
                   Dasmat <em>Hansda</em>
                 </h1>
-                <p>
-                  I build tools to debug Kubernetes workloads and review Cilium networking changes in
-                  Kubespray.
-                </p>
+                <p>I build Go tools for Kubernetes and review Cilium networking changes in Kubespray.</p>
                 <button className="proof" onClick={() => read(6)}>
                   {METRICS.mergedPrs} merged PRs　·　{METRICS.cncfRepos} upstream repos <ArrowUpRight />
                 </button>
                 <div>
-                  <button className="gold" onClick={() => jump(1)}>
-                    Start the story <ArrowRight />
+                  <button className="gold" onClick={() => (available ? sail(true) : jump(1))}>
+                    {available ? 'Set sail' : 'Start the story'} <ArrowRight />
                   </button>
                   <button onClick={() => go(0)}>
                     <ShipWheel /> Board ship
@@ -342,7 +438,7 @@ export function Expedition(
             <footer className="manifest">
               <div className="chapter-id">
                 <small>0{index + 1}　/　05</small>
-                <span>{index ? ports[index - 1].name : 'Scroll to explore'}</span>
+                <span>{index ? ports[index - 1].name : 'Scroll for story'}</span>
               </div>
               <Route index={index} solved={props.solved} jump={jump} />
               <button aria-label="Engineering demos" className="log" onClick={() => setView('log')}>
