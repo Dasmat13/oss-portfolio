@@ -1,6 +1,8 @@
 import muralUrl from './art/one-piece.webp';
 import { latte, deskPrint, keyLight, padScreen } from './workbench';
 import type { Action } from './Desktop';
+import { studioFinish } from './studioFinish';
+import { surface as grain } from './patina';
 import { stack } from './stack';
 import { tokens } from './studio';
 import nebula from './art/nebula.webp';
@@ -34,6 +36,16 @@ export function room(scene: T.Scene, reduced: boolean) {
     metal = 0x333748,
     oak = 0x9c5337,
     cream = 0xffddad;
+  const plaster = grain('slate');
+  plaster.repeat.set(3, 2);
+  const machining = surface(256, 256, (ctx) => {
+    for (let y = 0; y < 256; y++) {
+      const value = 190 + Math.round(37 * Math.sin(y * 3.13) + 24 * Math.cos(y * 1.73));
+      ctx.fillStyle = 'rgb(' + [value, value, value].join(',') + ')';
+      ctx.fillRect(0, y, 256, 1);
+    }
+  });
+  machining.colorSpace = T.NoColorSpace;
   const mats = new Map<number, T.MeshPhongMaterial>();
   const cube = new T.BoxGeometry(),
     ball = new T.SphereGeometry(1, 20, 12),
@@ -51,8 +63,20 @@ export function room(scene: T.Scene, reduced: boolean) {
     h: number,
     d: number
   ) {
-    if (typeof m === 'number' && !mats.has(m))
-      mats.set(m, new T.MeshPhongMaterial({ color: m, shininess: 18, specular: 0x141322 }));
+    if (typeof m === 'number' && !mats.has(m)) {
+      const finish = new T.MeshPhongMaterial({ color: m, shininess: 18, specular: 0x141322 });
+      if (m === metal || m === ink) {
+        finish.bumpMap = machining;
+        finish.bumpScale = 0.00036;
+        finish.shininess = m === metal ? 72 : 38;
+        finish.specular.set(m === metal ? 0x657083 : 0x23243a);
+      } else if (m === 0x24203b || m === 0x302842) {
+        finish.bumpMap = plaster;
+        finish.bumpScale = 0.007;
+        finish.shininess = 3;
+      }
+      mats.set(m, finish);
+    }
     const mesh = new T.Mesh(geo, typeof m === 'number' ? mats.get(m)! : m);
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, d);
@@ -99,6 +123,17 @@ export function room(scene: T.Scene, reduced: boolean) {
     leds[id] = m;
     box(p, m, x, y, z, 0.057, 0.009, 0.007);
   }
+  // A dim, view-dependent coating above the display glass. Keep the
+  // actual screen as the only hit target and preserve its original map.
+  const coating = new T.MeshPhongMaterial({
+    color: 0x101328,
+    specular: 0xadbfff,
+    shininess: 76,
+    transparent: true,
+    opacity: 0.075,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
   let phone: T.MeshBasicMaterial | undefined;
   function display(id: number, x: number, y: number, z: number, w: number, h: number, a = 0) {
     const p = group(x, y, z, a);
@@ -134,7 +169,13 @@ export function room(scene: T.Scene, reduced: boolean) {
     if (id === 4) phone = m;
     link(place(p, plane, m, 0, 0, 0.033, w, h, 1), id);
     led(p, id, 0, -h / 2 - (id === 4 ? 0.006 : 0.017), 0.034);
+    if (id < 2 || id === 4) {
+      place(p, plane, coating, 0, 0, 0.0346, w, h, 1);
+    }
     if (id < 2) {
+      box(p, metal, 0, -h / 2 - 0.032, 0.031, w + 0.024, 0.005, 0.004);
+      for (let j = 0; j < 4; j++)
+        box(p, metal, w / 2 - 0.041 - j * 0.032, -h / 2 - 0.039, 0.001, 0.02, 0.006, 0.014);
       box(p, metal, 0, (0.86 - y) / 2, -0.075, 0.085, y - 0.86, 0.088);
       box(p, ink, 0, 0.877 - y, 0, 0.47, 0.035, 0.32, 0.016);
     }
@@ -175,8 +216,20 @@ export function room(scene: T.Scene, reduced: boolean) {
   light(0x734fff, 1.65, 1.28, 1.27, -1.56, 1.65);
   light(0x467dff, 1.55, 0, 0.54, -2.08, 2.85);
   box(scene, ink, 0, 3.65, 0, 7.4, 0.1, 7.4);
+  // Use different cuts of the same walnut so adjacent boards don't tile.
+  const boards = Array.from({ length: 6 }, (_, i) => {
+    const cut = wood.clone();
+    cut.wrapS = T.RepeatWrapping;
+    cut.repeat.set(2.45, 0.139);
+    cut.offset.set((i * 0.43) % 1, i * 0.15);
+    return new T.MeshPhongMaterial({
+      map: cut, bumpMap: cut, bumpScale: 0.003,
+      color: i % 2 ? 0x997888 : 0x856776,
+      specular: 0x352d3e, shininess: 46,
+    });
+  });
   for (let i = 0; i < 24; i++)
-    box(scene, i % 2 ? 0x4b3340 : 0x402b39, 0, -0.04, -3.45 + i * 0.3, 7.4, 0.08, 0.295);
+    box(scene, boards[i % boards.length], 0, -0.04, -3.45 + i * 0.3, 7.4, 0.08, 0.295);
   box(scene, 0x24203b, 0, 1.8, 3.7, 7.4, 3.6, 0.15);
   for (const s of [-1, 1]) {
     box(scene, 0x302842, s * 3.7, 1.8, 0, 0.15, 3.6, 7.4);
@@ -270,6 +323,17 @@ export function room(scene: T.Scene, reduced: boolean) {
     [-0.45, 0.875, -2.83],
     [-0.36, 0.57, -2.94],
   ]);
+  // Brass edging and recessed pulls along the cabinet fronts.
+  box(scene, trim, 0, 0.797, -1.293, 4.763, 0.008, 0.005);
+  for (const side of [-1, 1]) {
+    const x = side * 2.14;
+    for (let i = 0; i < 3; i++) {
+      const y = 0.15 + i * 0.231;
+      box(scene, walnut, x, y, -1.433, 0.406, 0.219, 0.036, 0.008);
+      box(scene, ink, x, y + 0.045, -1.413, 0.194, 0.033, 0.006);
+      box(scene, trim, x, y + 0.057, -1.403, 0.182, 0.009, 0.023);
+    }
+  }
   // Low-profile soundbar, camera, indicator and a handwritten reminder.
   box(scene, ink, 0, 0.957, -1.995, 0.98, 0.112, 0.121, 0.031);
   const grille = fanMesh();
@@ -457,6 +521,12 @@ export function room(scene: T.Scene, reduced: boolean) {
       cyl(pc, ink, 0.259 * s, -0.58, 0.348 * k, 0.04, 0.03);
       place(pc, tube, alloy, 0.268 * s, 0.501 * k, 0.466, 0.013, 0.02, 0.013).rotation.x = Math.PI / 2;
     }
+  }
+  // A model ship sits on two brass cradles above the PC.
+  box(pc, walnut, 0, 0.592, 0.07, 0.584, 0.038, 0.244, 0.009);
+  box(pc, trim, 0, 0.613, 0.07, 0.568, 0.005, 0.233);
+  for (const x of [-0.15, 0.11]) {
+    box(pc, trim, x, 0.636, 0.07, 0.026, 0.043, 0.099, 0.004);
   }
   // GPU, heatsink fins, paired memory, light pipes and braided cooling hoses
   box(pc, alloy, -0.024, -0.128, -0.057, 0.528, 0.16, 0.737, 0.015);
@@ -1404,7 +1474,7 @@ export function room(scene: T.Scene, reduced: boolean) {
       if (!reduced) coin.position.y = y + 0.044 * Math.sin(t * 2.16 + y);
     }
     if (reduced) return;
-    for (const { v } of drapes) {
+    for (const { v, curtain } of drapes) {
       for (let i = 0; i < v.count; i++) {
         const x = v.getX(i),
           dy = 1.77 - v.getY(i);
@@ -1414,6 +1484,7 @@ export function room(scene: T.Scene, reduced: boolean) {
         );
       }
       v.needsUpdate = true;
+      curtain.geometry.computeVertexNormals();
     }
     traffic.forEach((cars, i) => {
       cars.position.x = -5.1 + (i ? 1 : -1) * (((t * 0.54) % 1.46) - 0.73);
@@ -1540,6 +1611,8 @@ export function room(scene: T.Scene, reduced: boolean) {
       o.receiveShadow = true;
     }
   });
+  // Add the glass droplets and model after the static room batching pass.
+  const finishStudio = studioFinish(scene, skyline, dawn);
   let minute = Math.floor(Date.now() / 60000);
   let last = 0;
   return {
@@ -1594,6 +1667,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     update(t: number, camera: T.PerspectiveCamera) {
       const goal = automatic ? cycle() : Number(daylight);
       if (reduced && goal !== sun) setLight(goal);
+      finishStudio(reduced ? 0 : t, sun, wet, cityMaterial.map ?? skyline);
       clock.paint();
       greeting.visible = t - greeted < 2.85;
       heart.visible = affection > 0;
@@ -1647,6 +1721,8 @@ export function room(scene: T.Scene, reduced: boolean) {
       last = t;
     },
     dispose() {
+      plaster.dispose();
+      machining.dispose();
       aurora.dispose();
       environment.dispose();
       skyline.dispose();
