@@ -14,7 +14,6 @@ import { chime } from './audio';
 import './crossing.css';
 import { ports } from './ports';
 
-
 export function Route({
   index,
   jump,
@@ -52,12 +51,14 @@ export function Story({
   id,
   open,
   board,
+  resume,
   play,
   won,
 }: {
   id: number;
   open: (i: number) => void;
   board: () => void;
+  resume?: () => void;
   play: () => void;
   won: boolean;
 }) {
@@ -81,9 +82,9 @@ export function Story({
           {won ? 'Solved' : 'Challenge'}
         </button>
       </div>
-      <button className="board-here" onClick={board}>
+      <button className="board-here" onClick={resume ?? board}>
         <ShipWheel />
-        Board the ship at {p.name}
+        {resume ? 'Keep sailing' : 'Board the ship at ' + p.name}
       </button>
     </section>
   );

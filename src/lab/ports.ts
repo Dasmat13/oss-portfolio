@@ -17,7 +17,7 @@ export const ports = [
     link: 'See pull requests',
     heading: ['A race', 'in time.'],
     story:
-      'When two pods share a start time, which one takes priority? My change to the Kubernetes scheduler makes that decision consistent.',
+      'A Kubernetes test could fail when two pods tied. In PR #140999, I fixed how the scheduler orders pods for preemption so a tie gives a repeatable result.',
     question:
       'Two pods have equal priority and identical timestamps. How can a test keep their order reproducible?',
     options: ['Wait one second', 'Toss a coin', 'Use a stable tie-breaker'],
