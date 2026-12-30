@@ -12,9 +12,75 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-29';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-30';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
+  {
+    "number": 68,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Fix the empty sky when looking up from the ship",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/68",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 67,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Trade Winds \u2014 sail between four open source stories",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/67",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 66,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Launch Expedition \u2014 interactive sailing portfolio and 3D studio",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/66",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-29",
+    "closed_at": "2026-12-29",
+    "labels": []
+  },
+  {
+    "number": 65,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "DasmatOS \u2014 cinematic room, interactive desktop and Kubernetes playground",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/65",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-29",
+    "closed_at": "2026-12-29",
+    "labels": []
+  },
+  {
+    "number": 64,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "After Hours \u2014 interactive desk companion, project art and home lab",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/64",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-29",
+    "closed_at": "2026-12-29",
+    "labels": []
+  },
+  {
+    "number": 63,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Night Shift \u2014 explore a developer\u2019s room and a live 3D homepage",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/63",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-29",
+    "closed_at": "2026-12-29",
+    "labels": []
+  },
   {
     "number": 62,
     "repo": "Dasmat13/oss-portfolio",
@@ -745,10 +811,10 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "kubernetes-sigs/kueue",
     "title": "kueuectl: validate enum flags when creating ClusterQueue",
     "url": "https://github.com/kubernetes-sigs/kueue/pull/19930",
-    "state": "open",
+    "state": "closed",
     "draft": false,
     "created_at": "2026-11-28",
-    "closed_at": null,
+    "closed_at": "2026-12-29",
     "labels": [
       "kind/bug",
       "release-note",
@@ -1806,12 +1872,14 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "kubernetes-sigs/kubebuilder",
     "title": "\ud83c\udf31 test: add integration spec covering webhook update path under envtest",
     "url": "https://github.com/kubernetes-sigs/kubebuilder/pull/6108",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-10-16",
-    "closed_at": null,
+    "closed_at": "2026-12-29",
     "labels": [
-      "size/L"
+      "size/L",
+      "lgtm",
+      "approved"
     ]
   },
   {
