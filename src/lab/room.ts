@@ -1,3 +1,5 @@
+import { ensuite, doorway } from './ensuite';
+import { constellationPanel, starChart } from './celestial';
 import muralUrl from './art/one-piece.webp';
 import { latte, deskPrint, keyLight, padScreen } from './workbench';
 import type { Action } from './Desktop';
@@ -223,14 +225,21 @@ export function room(scene: T.Scene, reduced: boolean) {
     cut.repeat.set(2.45, 0.139);
     cut.offset.set((i * 0.43) % 1, i * 0.15);
     return new T.MeshPhongMaterial({
-      map: cut, bumpMap: cut, bumpScale: 0.003,
+      map: cut,
+      bumpMap: cut,
+      bumpScale: 0.003,
       color: i % 2 ? 0x997888 : 0x856776,
-      specular: 0x352d3e, shininess: 46,
+      specular: 0x352d3e,
+      shininess: 46,
     });
   });
   for (let i = 0; i < 24; i++)
     box(scene, boards[i % boards.length], 0, -0.04, -3.45 + i * 0.3, 7.4, 0.08, 0.295);
-  box(scene, 0x24203b, 0, 1.8, 3.7, 7.4, 3.6, 0.15);
+  const left = doorway - 0.66,
+    right = doorway + 0.66;
+  box(scene, 0x24203b, (-3.7 + left) / 2, 1.8, 3.7, 3.7 + left, 3.6, 0.15);
+  box(scene, 0x24203b, (3.7 + right) / 2, 1.8, 3.7, 3.7 - right, 3.6, 0.15);
+  box(scene, 0x24203b, doorway, 3.14, 3.7, 1.32, 0.92, 0.15);
   for (const s of [-1, 1]) {
     box(scene, 0x302842, s * 3.7, 1.8, 0, 0.15, 3.6, 7.4);
     box(scene, s < 0 ? amber : violet, s * 3.55, 3.42, 0, 0.035, 0.04, 7.3);
@@ -262,22 +271,26 @@ export function room(scene: T.Scene, reduced: boolean) {
     6.8,
     1
   );
-  for (let i = -2; i <= 2; i++) box(scene, ink, i * 1.82, 1.81, -3.52, 0.083, 3.7, 0.12);
-  box(scene, ink, 0, 0.4, -3.52, 7.4, 0.8, 0.17);
-  box(scene, metal, 0, 0.8, -3.48, 7.4, 0.08, 0.28);
-  box(scene, ink, 0, 3.12, -3.52, 7.4, 0.065, 0.12);
+  // A wide, uninterrupted central pane spans the workbench.
+  for (const x of [-3.59, -1.93, 1.93, 3.59]) {
+    box(scene, ink, x, 1.8, -3.52, 0.056, 3.6, 0.12);
+    box(scene, metal, x + 0.026, 1.8, -3.45, 0.009, 3.6, 0.018);
+  }
+  box(scene, ink, 0, 0.09, -3.52, 7.4, 0.18, 0.17);
+  box(scene, walnut, 0, 0.19, -3.48, 7.4, 0.044, 0.28);
+  box(scene, metal, 0, 3.53, -3.52, 7.4, 0.1, 0.12);
   const glassDrops = place(
     scene,
     plane,
     new T.MeshBasicMaterial({ map: condensation(), transparent: true, opacity: 0.66, depthWrite: false }),
     0,
-    2.18,
+    1.85,
     -3.6,
     7.35,
-    2.8,
+    3.34,
     1
   );
-  for (let i = -2; i <= 2; i++) box(scene, metal, i * 1.82 + 0.048, 1.81, -3.5, 0.017, 3.7, 0.07);
+
   const drops = new Float32Array(600 * 6);
   for (let i = 0; i < drops.length; i += 6) {
     drops[i] = Math.random() * 7.3 - 3.65;
@@ -323,6 +336,39 @@ export function room(scene: T.Scene, reduced: boolean) {
     [-0.45, 0.875, -2.83],
     [-0.36, 0.57, -2.94],
   ]);
+  // Slatted walnut soffits, inset light channels and a compass above the desk.
+  const cove = basic(0xffd69f);
+  const downlight = basic(0xffedc5);
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 15; j++) {
+      const x = side * (1.54 + j * 0.139);
+      box(scene, walnut, x, 3.545, 0, 0.109, 0.098, 7.04);
+    }
+    for (const x of [1.42, 3.31]) {
+      box(scene, metal, side * x, 3.51, 0, 0.083, 0.068, 6.98);
+      box(scene, cove, side * x, 3.474, 0, 0.034, 0.009, 6.94);
+    }
+    for (const z of [-2.82, -0.97, 0.97, 2.82]) {
+      const x = side * 2.374;
+      cyl(scene, ink, x, 3.48, z, 0.152, 0.052);
+      cyl(scene, trim, x, 3.451, z, 0.133, 0.01);
+      cyl(scene, downlight, x, 3.443, z, 0.102, 0.009);
+    }
+    for (const z of [-3.36, 3.36]) {
+      box(scene, trim, side * 0.708, 3.549, z, 1.416, 0.015, 0.028);
+    }
+  }
+  place(scene, plane, constellationPanel(), 0, 3.589, 1.69, 2.8, 3.32, 1).rotation.x = Math.PI / 2;
+  const chartZ = -1.36;
+  cyl(scene, metal, 0, 3.566, chartZ, 1.23, 0.066);
+  const chart = place(scene, new T.CircleGeometry(1.16, 96), starChart(), 0, 3.529, chartZ, 1, 1, 1);
+  chart.rotation.x = Math.PI / 2;
+  for (const radius of [1.17, 1.21, 1.28]) {
+    const ring = new T.TorusGeometry(radius, radius === 1.21 ? 0.014 : 0.009, 8, 112);
+    place(scene, ring, radius === 1.21 ? cove : trim, 0, 3.522, chartZ, 1, 1, 1).rotation.x = Math.PI / 2;
+  }
+  cyl(scene, trim, 0, 3.511, chartZ, 0.092, 0.04);
+  cyl(scene, downlight, 0, 3.488, chartZ, 0.068, 0.012);
   // Brass edging and recessed pulls along the cabinet fronts.
   box(scene, trim, 0, 0.797, -1.293, 4.763, 0.008, 0.005);
   for (const side of [-1, 1]) {
@@ -805,7 +851,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     const cord: [number, number, number][] = [];
     for (let i = 0; i <= 10; i++) {
       const x = 1.82 * (section + i / 10),
-        y = 2.996 - 0.319 * Math.sin((Math.PI * i) / 10);
+        y = 3.405 - 0.28 * Math.sin((Math.PI * i) / 10);
       cord.push([x, y, -3.375]);
       if (i % 2 === 0) continue;
       cyl(scene, ink, x, y - 0.024, -3.375, 0.019, 0.047);
@@ -858,6 +904,8 @@ export function room(scene: T.Scene, reduced: boolean) {
     dayAmbient = new T.Color(0xfff4dd);
   function setLight(v: number) {
     sun = v;
+    cove.color.set(0xffd69f).multiplyScalar(1 - v * 0.47);
+    downlight.color.set(0xffedc5).multiplyScalar(1 - v * 0.32);
     dawnMaterial.opacity = v;
     sunrise.visible = v > 0;
     ambient.intensity = 0.66 + v * 1.43;
@@ -932,8 +980,8 @@ export function room(scene: T.Scene, reduced: boolean) {
   link(pass.children[0] as T.Mesh, 7);
   // Art prints and acoustic panels around the reading nook.
   for (const side of [-1, 1]) {
-    const frame = group(side * 1.714, 1.946, 3.438, Math.PI);
-    box(frame, ink, 0, 0, 0, 0.837, 1.121, 0.068, 0.018);
+    const frame = group(side * 1.48, 1.946, 3.438, Math.PI);
+    box(frame, ink, 0, 0, 0, 0.608, 1.121, 0.068, 0.018);
     place(
       frame,
       plane,
@@ -941,24 +989,24 @@ export function room(scene: T.Scene, reduced: boolean) {
       0,
       0,
       0.036,
-      0.768,
+      0.56,
       1.056,
       1
     );
-    box(scene, walnut, side * 1.71, 1.31, 3.404, 0.947, 0.05, 0.225);
-    box(scene, amber, side * 1.71, 1.278, 3.374, 0.833, 0.01, 0.011);
+    box(scene, walnut, side * 1.54, 1.31, 3.404, 0.47, 0.05, 0.225);
+    box(scene, amber, side * 1.54, 1.278, 3.374, 0.43, 0.01, 0.011);
     const arm = box(scene, upholstery, side * 1.53, 0.587, 3.061, 0.232, 0.469, 0.943, 0.073);
     arm.rotation.z = side * 0.035;
-    for (let i = 0; i < 8; i++) {
+    for (let i = side < 0 ? 7 : 0; i < 8; i++) {
       box(scene, walnut, side * (2.44 + i * 0.135), 1.804, 3.547, 0.067, 3.57, 0.103);
     }
   }
   for (const side of [-1, 1]) {
     const wash = place(scene, plane, haze(0xff8844, 0.54), side * 1.71, 1.223, 3.595, 1.53, 0.68, 1);
     wash.rotation.y = Math.PI;
-    box(scene, trim, side * 1.71, 2.604, 3.371, 0.516, 0.04, 0.093, 0.012);
-    box(scene, filament, side * 1.71, 2.581, 3.373, 0.462, 0.009, 0.062);
-    place(scene, plane, haze(0xffb055, 0.3), side * 1.71, 2.6, 3.303, 1.069, 0.32, 1).rotation.y = Math.PI;
+    box(scene, trim, side * 1.48, 2.604, 3.371, 0.516, 0.04, 0.093, 0.012);
+    box(scene, filament, side * 1.48, 2.581, 3.373, 0.462, 0.009, 0.062);
+    place(scene, plane, haze(0xffb055, 0.3), side * 1.48, 2.6, 3.303, 1.069, 0.32, 1).rotation.y = Math.PI;
   }
   place(scene, plane, haze(0x687bff, 0.74), 0, 1.8, 3.601, 4.01, 2.77, 1).rotation.y = Math.PI;
   place(scene, plane, haze(0x26bbff, 0.73), 3.61, 1.614, 0.55, 4.03, 2.59, 1).rotation.y = -Math.PI / 2;
@@ -1002,13 +1050,13 @@ export function room(scene: T.Scene, reduced: boolean) {
   }
   link(rack.children[0] as T.Mesh, 5);
   // A brass reading light and headphones beside the couch.
-  cyl(scene, ink, -2.88, 0.042, 2.791, 0.305, 0.084);
-  cyl(scene, trim, -2.88, 1.181, 2.791, 0.027, 2.29);
+  cyl(scene, ink, -3.19, 0.042, 2.791, 0.305, 0.084);
+  cyl(scene, trim, -3.19, 1.181, 2.791, 0.027, 2.29);
   place(
     scene,
     new T.CylinderGeometry(0.282, 0.396, 0.471, 48),
     new T.MeshBasicMaterial({ map: shade }),
-    -2.88,
+    -3.19,
     2.196,
     2.791,
     1,
@@ -1105,7 +1153,7 @@ export function room(scene: T.Scene, reduced: boolean) {
   scene.add(dust);
   // Instant prints hanging from the outside strands.
   for (const side of [-1, 1]) {
-    const photo = group(side * 2.43, 2.459, -3.339, side * -0.07);
+    const photo = group(side * 2.81, 2.946, -3.339, side * -0.07);
     photo.rotation.z = side * 0.103;
     box(photo, cream, 0, 0, 0, 0.319, 0.349, 0.008);
     const image = side < 0 ? print('ROURKELA', 'ODISHA', 1) : print('PUNJAB', 'LPU', 2);
@@ -1259,7 +1307,7 @@ export function room(scene: T.Scene, reduced: boolean) {
       place(award, new T.TorusGeometry(0.039, 0.007, 7, 24), trim, side * 0.066, 0.265, 0, 1, 1, 1);
   }
   // Record player with a rotating spindle and asymmetric label.
-  const deck = group(-2.55, 0.763, 1.733, 0.92);
+  const deck = group(-2.82, 0.763, 1.52, 0.92);
   box(deck, walnut, 0, -0.38, 0, 0.812, 0.752, 0.597, 0.03);
   object(box(deck, alloy, 0, 0.046, 0, 0.799, 0.094, 0.582, 0.018), 'Play / stop lo-fi', 'Record');
   const disc = cyl(deck, ink, -0.06, 0.111, 0, 0.262, 0.028);
@@ -1358,10 +1406,14 @@ export function room(scene: T.Scene, reduced: boolean) {
     return { coin, y };
   });
   // Window treatment, traffic on a distant overpass and a travelling lightning flash.
+  let closed = false,
+    slide = 0,
+    shadeLevel = 0,
+    lights = true;
   const drapes = [-1, 1].map((s) => {
-    const geo = new T.PlaneGeometry(1.11, 3.53, 34, 16);
-    const curtain = place(scene, geo, textile('#3f3655'), 3.215 * s, 1.794, -3.203, 1, 1, 1);
-    return { v: geo.attributes.position, curtain };
+    const geo = new T.PlaneGeometry(0.46, 3.6, 98, 16);
+    const curtain = place(scene, geo, textile('#3f3655'), 3.415 * s, 1.794, -3.203, 1, 1, 1);
+    return { v: geo.attributes.position, curtain, s };
   });
   const road = box(scene, 0x292e3a, 0, 1.857, -5.12, 12, 0.064, 0.21);
   road.rotation.z = 0.014;
@@ -1473,19 +1525,31 @@ export function room(scene: T.Scene, reduced: boolean) {
       coin.lookAt(camera.position);
       if (!reduced) coin.position.y = y + 0.044 * Math.sin(t * 2.16 + y);
     }
-    if (reduced) return;
-    for (const { v, curtain } of drapes) {
+    const distance = Math.min(0.1, Math.max(0, t - last)) / 0.56;
+    slide = reduced ? Number(closed) : T.MathUtils.clamp(slide + (closed ? distance : -distance), 0, 1);
+    shadeLevel = T.MathUtils.smoothstep(slide, 0, 1);
+    const daylightGain = 1 - shadeLevel * 0.95;
+    skyLight.intensity = (1.52 + sun * 3.45) * daylightGain;
+    ambient.intensity = (lights ? 0.66 : 0.13) + sun * 1.43 * daylightGain;
+    for (const { v, curtain, s } of drapes) {
+      const width = 0.46 + shadeLevel * 3.21;
+      curtain.scale.x = width / 0.46;
+      curtain.position.x = s * (3.645 - width / 2);
+      curtain.position.z = -3.203 + s * 0.015 * shadeLevel;
+      const sway = reduced ? 0 : t;
       for (let i = 0; i < v.count; i++) {
         const x = v.getX(i),
           dy = 1.77 - v.getY(i);
         v.setZ(
           i,
-          0.073 * Math.cos(37 * x + 0.43 * dy * Math.sin(t * 1.4)) + 0.052 * dy * Math.sin(t * 1.24 + x + dy)
+          0.073 * Math.cos(64 * x + 0.43 * dy * Math.sin(sway * 1.4)) +
+            0.052 * dy * Math.sin(sway * 1.24 + x + dy)
         );
       }
       v.needsUpdate = true;
       curtain.geometry.computeVertexNormals();
     }
+    if (reduced) return;
     traffic.forEach((cars, i) => {
       cars.position.x = -5.1 + (i ? 1 : -1) * (((t * 0.54) % 1.46) - 0.73);
       cars.position.y = 0.014 * cars.position.x;
@@ -1613,11 +1677,29 @@ export function room(scene: T.Scene, reduced: boolean) {
   });
   // Add the glass droplets and model after the static room batching pass.
   const finishStudio = studioFinish(scene, skyline, dawn);
+  const overhead = scene.children
+    .filter((o): o is T.PointLight => o instanceof T.PointLight && o !== reading && o !== lightning)
+    .map((light) => ({ light, power: light.intensity }));
+  const suite = ensuite(scene, walnut, trim);
+  interactive.push(suite.entrance);
+  function roomPower(on: boolean) {
+    lights = on;
+    for (const { light, power } of overhead) light.intensity = on ? power : 0;
+    for (const m of [cove, downlight, bulbGlow, filament, amber, violet]) m.visible = on;
+    scene.traverse((o) => {
+      if (o instanceof T.Mesh && o.material.map === shade && o.material !== shadeMaterial)
+        o.material.color.set(on ? 0xffffff : 0x392d2d);
+    });
+  }
   let minute = Math.floor(Date.now() / 60000);
   let last = 0;
   return {
     screens: [...new Set([...screens, ...interactive])],
     switches,
+    roomPower,
+    curtains(value: boolean) {
+      closed = value;
+    },
     weather,
     clockMode() {
       theme = 0;
@@ -1667,7 +1749,9 @@ export function room(scene: T.Scene, reduced: boolean) {
     update(t: number, camera: T.PerspectiveCamera) {
       const goal = automatic ? cycle() : Number(daylight);
       if (reduced && goal !== sun) setLight(goal);
-      finishStudio(reduced ? 0 : t, sun, wet, cityMaterial.map ?? skyline);
+      bot.visible = camera.position.z < 3.5;
+      suite.mirror.visible = camera.position.z > 3.25;
+      finishStudio(reduced ? 0 : t, sun, wet, cityMaterial.map ?? skyline, shadeLevel);
       clock.paint();
       greeting.visible = t - greeted < 2.85;
       heart.visible = affection > 0;
@@ -1721,6 +1805,7 @@ export function room(scene: T.Scene, reduced: boolean) {
       last = t;
     },
     dispose() {
+      suite.mirror.dispose();
       plaster.dispose();
       machining.dispose();
       aurora.dispose();

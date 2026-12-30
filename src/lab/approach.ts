@@ -63,7 +63,7 @@ export function approach(scene: T.Scene, camera: T.PerspectiveCamera) {
       g = T.MathUtils.smoothstep(u, 0.59, 1);
     const x = 0.84 + (1 - f) * 4.5;
     camera.position.set(x * (1 - g), 2.57 + (1 - f) * 6.5 - g * 0.68, -31 + 27.88 * f + 3.73 * g);
-    camera.rotation.set(-0.19 * (1 - f) - 0.205 * g, Math.PI + 0.16 * (1 - f) - Math.PI * g, 0, 'YXZ');
+    camera.rotation.set(-0.19 * (1 - f) - 0.078 * g, Math.PI + 0.16 * (1 - f) - Math.PI * g, 0, 'YXZ');
   }
   return { pose, group };
 }

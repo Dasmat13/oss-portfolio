@@ -490,3 +490,50 @@
     bottom: 30%;
   }
 }
+
+.lab .suite-controls {
+  position: absolute;
+  right: 3.4vw;
+  bottom: 92px;
+  display: flex;
+  gap: 5px;
+  z-index: 2;
+}
+.lab .suite-controls button {
+  font-size: 12px;
+  padding: 0 13px;
+  gap: 7px;
+  min-height: 39px;
+  background: #0c1429e6;
+  border: 1px solid #f9dab84d;
+  color: #fff1d4;
+}
+.lab .suite-controls button:hover,
+.lab .suite-controls button:focus-visible {
+  background: #433141;
+  border-color: #ffc680;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .lab .suite-controls {
+    flex-direction: column;
+    bottom: 85px;
+    right: 12px;
+  }
+  .lab .suite-controls button {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+  .lab .os-toast {
+    bottom: auto;
+    top: 76px;
+  }
+}
+
+.lab .suite-controls ~ .os-toast {
+  bottom: 145px;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .lab .suite-controls ~ .os-toast {
+    bottom: auto;
+  }
+}

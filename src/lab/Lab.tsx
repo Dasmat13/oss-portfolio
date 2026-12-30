@@ -2,7 +2,7 @@ import { recall, save } from './ledger';
 import { lazy, Suspense, useCallback } from 'react';
 import type { Action, App } from './Desktop';
 import { playRecord } from './beats';
-import { Monitor } from 'lucide-react';
+import { Monitor, Bath, Lightbulb, PanelsLeftRight, DoorOpen } from 'lucide-react';
 const Voyage = lazy(() => import('./Voyage').then((m) => ({ default: m.Voyage })));
 const Desktop = lazy(() => import('./Desktop').then((m) => ({ default: m.Desktop })));
 import type { Reader } from './Chapters';
@@ -34,6 +34,9 @@ type Props = Reader & { paused: boolean; search: () => void; visited: Set<string
 export function Lab({ paused, open, inspect, search, visited }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof pilot> | null>(null);
+  const [closed, closeCurtains] = useState(false);
+  const [lights, setLights] = useState(true);
+  const [bath, setBath] = useState(false);
   const [focus, setFocus] = useState(0);
   const [menu, setMenu] = useState(false);
   const [status, setStatus] = useState<'loading' | 'live' | 'fallback'>('loading');
@@ -48,8 +51,8 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [voyage, setVoyage] = useState(false);
   const [app, setApp] = useState<App | null>(null);
   const [found, foundSet] = useState<number[]>([]);
-  const [solved, solve] = useState(()=>recall('quiz').filter(n=>n<4));
- useEffect(()=>save('quiz',solved),[solved]);
+  const [solved, solve] = useState(() => recall('quiz').filter((n) => n < 4));
+  useEffect(() => save('quiz', solved), [solved]);
   const [theme, style] = useState(3);
   const [intro, setIntro] = useState(false);
   const [notice, say] = useState('');
@@ -165,6 +168,12 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
         notify('Tap a monitor to explore · Collect five floating marks');
       });
   }, [intro, boarding, status, notify, theme]);
+  useEffect(() => {
+    if (status === 'live') {
+      engine.current?.curtains(closed);
+      engine.current?.roomPower(lights);
+    }
+  }, [status, closed, lights]);
   const blockRef = useRef(blocked);
   useEffect(() => {
     if (!loadLab) return;
@@ -175,7 +184,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     import('./pilot')
       .then(({ pilot }) => {
         if (!alive) return;
-        engine.current = pilot(canvas, open, setFocus, act, pickup);
+        engine.current = pilot(canvas, open, setFocus, act, pickup, setBath);
         engine.current.pause(blockRef.current);
         setStatus('live');
       })
@@ -360,6 +369,30 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   All stations explored · Fly Eclipse ↗
                 </button>
               )}
+              <nav className="suite-controls" aria-label="Studio switches">
+                {!bath && (
+                  <>
+                    <button
+                      aria-label={closed ? 'Open curtains' : 'Close curtains'}
+                      onClick={() => closeCurtains(!closed)}
+                    >
+                      <PanelsLeftRight size={16} />
+                      {closed ? 'Open curtains' : 'Close curtains'}
+                    </button>
+                    <button
+                      aria-label={lights ? 'Turn room lights off' : 'Turn room lights on'}
+                      onClick={() => setLights(!lights)}
+                    >
+                      <Lightbulb size={16} />
+                      {lights ? 'Lights off' : 'Lights on'}
+                    </button>
+                  </>
+                )}
+                <button onClick={() => engine.current?.bathroom()}>
+                  {bath ? <DoorOpen size={16} /> : <Bath size={16} />}
+                  {bath ? 'Back to studio' : 'Bathroom'}
+                </button>
+              </nav>
               <div className="reticle" aria-hidden="true" />
               <div className="touch-pad">
                 {['w', 'a', 's', 'd'].map((k, i) => {
@@ -379,27 +412,29 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   );
                 })}
               </div>
-              <footer className="flight-bottom">
-                <div className="instructions">
-                  <span>W A S D</span> Walk <span>Drag</span> Look
-                </div>
-                <div className="control-bar">
-                  <button aria-label="Previous station" onClick={() => engine.current?.travel(focus - 1)}>
-                    <ArrowLeft size={19} />
-                  </button>
-                  <button className="enter" onClick={() => open(focus)}>
-                    <Scan size={19} />
-                    {stations[focus].name}
-                    <small>↵</small>
-                  </button>
-                  <button aria-label="Next station" onClick={() => engine.current?.travel(focus + 1)}>
-                    <ArrowRight size={19} />
-                  </button>
-                </div>
-                <div className="instructions">
-                  Scroll to tour <span>Click</span> Open
-                </div>
-              </footer>
+              {!bath && (
+                <footer className="flight-bottom">
+                  <div className="instructions">
+                    <span>W A S D</span> Walk <span>Drag</span> Look
+                  </div>
+                  <div className="control-bar">
+                    <button aria-label="Previous station" onClick={() => engine.current?.travel(focus - 1)}>
+                      <ArrowLeft size={19} />
+                    </button>
+                    <button className="enter" onClick={() => open(focus)}>
+                      <Scan size={19} />
+                      {stations[focus].name}
+                      <small>↵</small>
+                    </button>
+                    <button aria-label="Next station" onClick={() => engine.current?.travel(focus + 1)}>
+                      <ArrowRight size={19} />
+                    </button>
+                  </div>
+                  <div className="instructions">
+                    Scroll to tour <span>Click</span> Open
+                  </div>
+                </footer>
+              )}
             </>
           )}
           {notice && !show && <output className="os-toast">{notice}</output>}
