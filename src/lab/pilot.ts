@@ -1,3 +1,4 @@
+import type { Fixture } from './water';
 import { doorway } from './ensuite';
 import type { Action } from './Desktop';
 import { approach } from './approach';
@@ -13,7 +14,8 @@ export function pilot(
   highlight: (index: number) => void,
   action: (value: Action) => void,
   pickup: (index: number) => void,
-  onBathroom: (inside: boolean) => void
+  onBathroom: (inside: boolean) => void,
+  onFixture: (key: Fixture) => void
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -80,6 +82,7 @@ export function pilot(
   function bathroom() {
     hint.hidden = true;
     const exiting = camera.position.z > 3.6;
+    if (exiting && world.water.closed()) onFixture('door');
     route = exiting
       ? [
           [doorway, 1.72, 4.28, doorway, 1.6, 2],
@@ -133,6 +136,7 @@ export function pilot(
       camera
     );
     return ray.intersectObjects(screens, false).find(({ object }) => {
+      if (object.userData.fixture) return camera.position.z > 3.7;
       if (camera.position.z > 3.68 && !object.userData.bath) return false;
       for (let obj: T.Object3D | null = object; obj; obj = obj.parent) if (!obj.visible) return false;
       return true;
@@ -189,6 +193,10 @@ export function pilot(
     if (!click) return;
     const target = point(e.clientX, e.clientY);
     if (!target) return;
+    if (target.fixture) {
+      onFixture(target.fixture);
+      return;
+    }
     if (target.bath) {
       bathroom();
       return;
@@ -318,6 +326,8 @@ export function pilot(
         v.y = T.MathUtils.lerp(v.y, 1.89, 0.15);
       }
     }
+    if (inside && world.water.blocked() && camera.position.z < 4 && camera.position.z > 2)
+      camera.position.z = 4;
     if (inside !== camera.position.z > 3.6) {
       inside = !inside;
       onBathroom(inside);
@@ -410,6 +420,7 @@ export function pilot(
     record: world.record,
     changeRoom,
     bathroom,
+    settings: world.water.settings,
     roomPower: world.roomPower,
     curtains: world.curtains,
     travel,

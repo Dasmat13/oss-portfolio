@@ -1,3 +1,5 @@
+import type { BathSettings, Fixture } from './water';
+import { ShowerHead, Droplets, Sparkles, Palette, DoorClosed } from 'lucide-react';
 import { recall, save } from './ledger';
 import { lazy, Suspense, useCallback } from 'react';
 import type { Action, App } from './Desktop';
@@ -34,8 +36,18 @@ type Props = Reader & { paused: boolean; search: () => void; visited: Set<string
 export function Lab({ paused, open, inspect, search, visited }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof pilot> | null>(null);
-  const [closed, closeCurtains] = useState(false);
-  const [lights, setLights] = useState(true);
+  const [closed, closeCurtains] = useState(() => recall('studio').includes(4));
+  const [lights, setLights] = useState(() => !recall('studio').includes(5));
+  const [fixtures, setFixtures] = useState<BathSettings>({ shower: false, tap: false, wipe: 0, door: false });
+  const [presets, showPresets] = useState(false);
+  const toggleFixture = useCallback((key: Fixture) => {
+    setFixtures((f) => (key === 'wipe' ? { ...f, wipe: f.wipe + 1 } : { ...f, [key]: !f[key] }));
+  }, []);
+  const bathroomChange = useCallback((inside: boolean) => {
+    setBath(inside);
+    showPresets(false);
+    if (!inside) setFixtures((f) => ({ ...f, door: false, tap: false, shower: false }));
+  }, []);
   const [bath, setBath] = useState(false);
   const [focus, setFocus] = useState(0);
   const [menu, setMenu] = useState(false);
@@ -53,7 +65,19 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [found, foundSet] = useState<number[]>([]);
   const [solved, solve] = useState(() => recall('quiz').filter((n) => n < 4));
   useEffect(() => save('quiz', solved), [solved]);
-  const [theme, style] = useState(3);
+  const [theme, style] = useState(() => recall('studio').find((i) => i < 4) ?? 3);
+  useEffect(() => {
+    save('studio', [theme, ...(closed ? [4] : []), ...(lights ? [] : [5])]);
+  }, [theme, closed, lights]);
+  useEffect(() => {
+    if (status !== 'live') return;
+    engine.current?.settings(fixtures);
+  }, [fixtures, status]);
+  useEffect(() => {
+    if (status !== 'live') return;
+    if (theme === 3) engine.current?.clockMode();
+    else engine.current?.theme(theme);
+  }, [status, theme]);
   const [intro, setIntro] = useState(false);
   const [notice, say] = useState('');
   const stop = useRef<(() => void) | null>(null);
@@ -184,7 +208,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
     import('./pilot')
       .then(({ pilot }) => {
         if (!alive) return;
-        engine.current = pilot(canvas, open, setFocus, act, pickup, setBath);
+        engine.current = pilot(canvas, open, setFocus, act, pickup, bathroomChange, toggleFixture);
         engine.current.pause(blockRef.current);
         setStatus('live');
       })
@@ -197,7 +221,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
       engine.current?.dispose();
       canvas.removeEventListener('webglcontextlost', fallback);
     };
-  }, [open, loadLab, act, pickup]);
+  }, [open, loadLab, act, pickup, bathroomChange, toggleFixture]);
   useEffect(() => {
     blockRef.current = blocked;
     engine.current?.pause(blocked);
@@ -369,9 +393,58 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   All stations explored · Fly Eclipse ↗
                 </button>
               )}
+              {presets && !bath && (
+                <section className="mood-list" aria-label="Lighting presets">
+                  {['Rainy night', 'Sunrise', 'Aurora', 'Local time · IST'].map((name, i) => (
+                    <button
+                      key={name}
+                      aria-pressed={theme === i}
+                      disabled={i === 2 && solved.length < 4 && found.length < 5 && theme !== 2}
+                      title={
+                        i === 2
+                          ? 'Earn Aurora through the four island challenges or five studio marks'
+                          : undefined
+                      }
+                      onClick={() => {
+                        style(i);
+                        if (i === 3) engine.current?.clockMode();
+                        else engine.current?.theme(i);
+                        closeCurtains(false);
+                        setLights(true);
+                        showPresets(false);
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </section>
+              )}
               <nav className="suite-controls" aria-label="Studio switches">
-                {!bath && (
+                {bath ? (
                   <>
+                    <button onClick={() => toggleFixture('shower')} aria-pressed={fixtures.shower}>
+                      <ShowerHead size={16} />
+                      {fixtures.shower ? 'Stop shower' : 'Start shower'}
+                    </button>
+                    <button onClick={() => toggleFixture('tap')} aria-pressed={fixtures.tap}>
+                      <Droplets size={16} />
+                      {fixtures.tap ? 'Stop tap' : 'Run tap'}
+                    </button>
+                    <button onClick={() => toggleFixture('wipe')}>
+                      <Sparkles size={16} />
+                      Wipe mirror
+                    </button>
+                    <button onClick={() => toggleFixture('door')} aria-pressed={fixtures.door}>
+                      <DoorClosed size={16} />
+                      {fixtures.door ? 'Open door' : 'Close door'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button aria-expanded={presets} onClick={() => showPresets((v) => !v)}>
+                      <Palette size={16} />
+                      Lighting
+                    </button>
                     <button
                       aria-label={closed ? 'Open curtains' : 'Close curtains'}
                       onClick={() => closeCurtains(!closed)}
@@ -494,6 +567,7 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
                   </button>
                   <button
                     onClick={() => {
+                      style(3);
                       engine.current?.clockMode();
                       setMenu(false);
                       notify('Lighting follows Indian time');

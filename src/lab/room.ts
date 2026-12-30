@@ -1681,7 +1681,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     .filter((o): o is T.PointLight => o instanceof T.PointLight && o !== reading && o !== lightning)
     .map((light) => ({ light, power: light.intensity }));
   const suite = ensuite(scene, walnut, trim);
-  interactive.push(suite.entrance);
+  interactive.push(...suite.targets);
   function roomPower(on: boolean) {
     lights = on;
     for (const { light, power } of overhead) light.intensity = on ? power : 0;
@@ -1697,6 +1697,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     screens: [...new Set([...screens, ...interactive])],
     switches,
     roomPower,
+    water: suite.water,
     curtains(value: boolean) {
       closed = value;
     },
@@ -1750,6 +1751,7 @@ export function room(scene: T.Scene, reduced: boolean) {
       const goal = automatic ? cycle() : Number(daylight);
       if (reduced && goal !== sun) setLight(goal);
       bot.visible = camera.position.z < 3.5;
+      suite.water.update(t, Math.min(0.1, t - last), reduced, camera.position.z);
       suite.mirror.visible = camera.position.z > 3.25;
       finishStudio(reduced ? 0 : t, sun, wet, cityMaterial.map ?? skyline, shadeLevel);
       clock.paint();

@@ -36,6 +36,10 @@ The upstream view draws one block per merged PR in the synced dataset. Select a 
 
 ## Studio
 
+Choose **Lighting** for rainy night, sunrise, India time or the Aurora reward. Selecting a preset opens the curtains and turns on the room lights. The selected preset, curtains and room lights are saved in this browser.
+
+Choose **Bathroom** to walk through the doorway. Tap the shower, faucet or mirror directly or use the controls. Steam builds while the shower runs. Wipe the mirror to clear it for five seconds. **Back to studio** opens the sliding door and shuts off the water.
+
 Choose **3D room** for the city fly-in and first-person experience or **View portfolio** to go directly to the profile. Sound is optional.
 
 Walk around the desk with WASD and drag to look around. On a phone, use the directional pad and swipe to look. Select an object to read its content, or use **Stations** for direct access. Scroll through the eight viewpoints in a continuous loop.
