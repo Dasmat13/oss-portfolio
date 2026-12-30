@@ -1,3 +1,4 @@
+import { surface, lantern } from './patina';
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import sky from './art/trade.webp';
@@ -95,6 +96,9 @@ export function Ashore({
     const glow = 0x5dfdff,
       gold = 0xffc463,
       iron = 0x102941;
+    const weathered = surface('slate'),
+      wood = surface('timber'),
+      glimmer = lantern();
     const materials = new Map<number, T.Material>();
     function shape(
       x: number,
@@ -106,12 +110,13 @@ export function Ashore({
       c: number,
       g: T.BufferGeometry = cube,
     ) {
+      const tex = [0x986042, 0x754629, 0x80512b].includes(c) ? wood : weathered;
       if (!materials.has(c))
         materials.set(
           c,
           c === glow || c === gold
             ? new T.MeshBasicMaterial({ color: c })
-            : new T.MeshStandardMaterial({ color: c, flatShading: true }),
+            : new T.MeshStandardMaterial({ color: c, map: tex, bumpMap: tex, bumpScale: 0.048 }),
         );
       const m = new T.Mesh(g, materials.get(c)!);
       m.position.set(x, y, z);
@@ -137,15 +142,24 @@ export function Ashore({
         if (Math.abs(x) > 1.6)
           shape(x, 0.02, z, 0.15 + 0.05 * (i % 4), 0.08, 0.2, i % 3 ? 0x59844b : 0x9fb871, stone);
       }
-      for (let i = 0; i < 6; i++) {
-        const z = 9 - i * 0.5;
-        shape(1.12, 0.62, z, 0.13, 0.14, 0.13, gold);
-        shape(-1.12, 0.62, z, 0.13, 0.14, 0.13, gold);
-      }
 
       for (let i = 0; i < 28; i++) shape(0, 0, 11 - i * 0.54, 2, 0.09, 0.5, i % 2 ? 0x986042 : 0x754629);
       for (const x of [-1.1, 1.1])
         for (let j = 0; j < 5; j++) shape(x, 0.25, 10 - j * 1.4, 0.16, 0.9, 0.16, iron);
+      for (const x of [-1.1, 1.1]) {
+        for (let j = 0; j < 4; j++) {
+          const z = 10 - j * 1.4;
+          glimmer(scene, x, 0.83, z, 1.45);
+          shape(x, 0.79, z, 0.16, 0.23, 0.16, gold);
+          shape(x, 0.94, z, 0.22, 0.06, 0.22, iron);
+          const rope = new T.QuadraticBezierCurve3(
+            new T.Vector3(x, 0.58, z),
+            new T.Vector3(x, 0.12, z - 0.7),
+            new T.Vector3(x, 0.58, z - 1.4),
+          );
+          shape(0, 0, 0, 1, 1, 1, 0x95673e, new T.TubeGeometry(rope, 12, 0.023, 6, false));
+        }
+      }
       port = harbors(scene);
       for (let j = 0; j < 15; j++) {
         const a = j * 2.4;
@@ -361,7 +375,12 @@ export function Ashore({
       cancelAnimationFrame(frame);
       stick.current = [0, 0];
       scene.traverse((o) => {
+        if (o instanceof T.Sprite) {
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
         if (o instanceof T.Mesh) {
+          if (o instanceof T.InstancedMesh) o.dispose();
           o.geometry.dispose();
           o.material.map?.dispose();
           o.material.dispose();

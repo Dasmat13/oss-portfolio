@@ -29,8 +29,27 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
   };
 
   const sun = new T.DirectionalLight(0xffefcd, 2.45);
-  sun.position.set(5, 8, 4);
-  scene.add(boat, sun, new T.HemisphereLight(0xfff7ef, 0x8ecfea, 1.75));
+  sun.position.set(13, 14, 2);
+  sun.target.position.set(0, 3, -7);
+  scene.add(sun.target);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(768, 768);
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, bottom: -12, top: 12, near: 0.2, far: 46 });
+  sun.shadow.normalBias = 0.037;
+  sun.shadow.bias = -0.00027;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.BasicShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  boat.traverse((o) => {
+    if (o instanceof T.Mesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  const rim = new T.DirectionalLight(0xffddad, 1.66);
+  rim.position.set(-4, 5, -9);
+  scene.add(rim);
+  scene.add(boat, sun, new T.HemisphereLight(0xfff7ef, 0x526984, 1.22));
   const loader = new T.TextureLoader();
   const sky = loader.load(skyURL);
   sky.colorSpace = T.SRGBColorSpace;
@@ -135,6 +154,10 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
  float w=sin(q.x*1.9+sin(q.y*3.+time))+sin(5.*q.y+sin(q.x*2.-time))+sin(q.y*9.+q.x*3.+time)*.47;
  float r=sin(q.x*6.+q.y*11.+w+time)+sin(q.y*17.+sin(q.x*3.-time)*2.);
  float d=distance(cameraPosition,world);
+ float ripples=sin(q.x*12.+q.y*25.+sin(q.y*13.+time)+w*2.)+.67*sin(q.x*21.-q.y*36.+r*3.+time);
+ float fine=(1.-smoothstep(8.,31.,d))*ripples;
+ r+=fine*.52;
+ w+=fine*.15;
  float gloss=pow(max(0.,dot(normalize(world.xz-cameraPosition.xz),normalize(vec2(.36,-1.)))),12.);
  vec3 c=mix(vec3(.001,.048,.165),vec3(.001,.48,.58),smoothstep(-2.,2.,w+world.y*3.));
  c+=vec3(.05,.15,.2)*smoothstep(.9,2.,r+w*.54);
@@ -154,6 +177,8 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
  vec3 refl=texture2D(image,vec2(uv.x,1.-uv.y)+vec2(.005*r,.015*w)).rgb;
  c=mix(c,refl,mirrored*(.19+.26*smoothstep(7.,25.,d)));
  c+=vec3(.09,.44,.56)*pow(max(0.,1.-abs(sin(q.x*1.42+sin(q.y*2.))+cos(q.y*2.1+sin(q.x)))),9.)*(1.-storm)*.45;
+ float sparkle=smoothstep(1.42,2.25,r+.45*w);
+ c+=vec3(.61,.91,1.)*sparkle*(.13+gloss*.75)*(1.-storm*.79-night*.73);
  c+=flash*vec3(.3,.61,.92);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -255,7 +280,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       : storm.value * Math.pow(Math.max(0, Math.cos(1.04 * t)), 128) * (0.35 + 0.35 * Math.cos(45 * t));
     scene.fog = new T.FogExp2(
       setting === 3 ? 0x36536b : setting === 2 ? 0x342e62 : 0xb5dbef,
-      0.003 + storm.value * 0.011,
+      0.0065 + storm.value * 0.006,
     );
     zoom = freeze ? Number(play) : T.MathUtils.damp(zoom, Number(play), 5, dt);
     if (Math.abs(zoom - Number(play)) < 0.005) zoom = Number(play);
@@ -288,7 +313,10 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     ] as const)
       uniform.value = freeze ? to : T.MathUtils.damp(uniform.value, to, 1.4, dt);
     sun.color.setRGB(1, 1 - 0.49 * twilight.value, 1 - 0.67 * twilight.value);
-    sun.intensity = 2.4 - night.value * 1.6 + flash.value * 4;
+    sun.intensity = 3.15 - night.value * 1.86 - storm.value * 0.9 + flash.value * 4;
+    rim.intensity = 1.48 + twilight.value * 1.15;
+    renderer.shadowMap.needsUpdate = true;
+    sun.castShadow = detail > 0.84 && zoom < 0.4;
     // Intersect the sea only after the camera has tilted toward the chart.
     const unit = zoom < 0.86 ? 1 : point(0.6, 0.5).distanceTo(point(0.5, 0.5));
     const scale = mix(1, Math.min(0.53, unit * 0.31), zoom);
@@ -346,7 +374,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     wildlife(t, zoom, phone, blend);
     water.uniforms.overview.value = zoom;
     water.uniforms.time.value = t;
-    water.uniforms.vessel.value.copy(pos);
+    water.uniforms.vessel.value.copy(boat.position);
     water.uniforms.course.value = boat.rotation.y;
     water.uniforms.speed.value = speed;
     const waterFX = water.uniforms;
@@ -397,6 +425,10 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       window.removeEventListener('keyup', key);
       window.removeEventListener('blur', clear);
       scene.traverse((o) => {
+        if (o instanceof T.Sprite) {
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
         if (o instanceof T.Mesh) {
           if (o instanceof T.InstancedMesh) o.dispose();
           o.geometry.dispose();
@@ -404,6 +436,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
           o.material.dispose();
         }
       });
+      sun.shadow.dispose();
       mirror.dispose();
       dusk.dispose();
       sky.dispose();

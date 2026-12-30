@@ -1,3 +1,4 @@
+import { headlands, lantern, surface } from './patina';
 import * as T from 'three';
 import { beacons, fleetNames } from './ledger';
 
@@ -69,9 +70,9 @@ export function seaLife(scene: T.Scene) {
   );
   fleet.add(sails, hulls);
   fleetNames.forEach((name, i) => {
-    const scale = 0.39 + (i % 4) * 0.09;
+    const scale = 0.28 + (i % 4) * 0.07;
     dummy.scale.setScalar(scale);
-    dummy.position.set(((i * 31) % 97) - 66, scale * 1.58, -28 - ((i * 13) % 36));
+    dummy.position.set(((i * 31) % 97) - 66, scale * 1.58, -28 - ((i * 19.63) % 36));
     dummy.updateMatrix();
     sails.setMatrixAt(i, dummy.matrix);
     dummy.position.y = 0.22;
@@ -79,15 +80,17 @@ export function seaLife(scene: T.Scene) {
     hulls.setMatrixAt(i, dummy.matrix);
     sails.setColorAt(i, new T.Color().setHSL((name.length * 0.17) % 1, 0.54, 0.82));
   });
-  const stone = new T.MeshStandardMaterial({ color: 0x547678, flatShading: true });
-  const terracotta = new T.MeshStandardMaterial({ color: 0xc64324 });
+  const ridges = headlands(ocean);
+  const glow = lantern();
+  const stone = new T.MeshStandardMaterial({ color: 0x526277, map: surface('masonry') });
+  const terracotta = new T.MeshStandardMaterial({ color: 0x703934 });
   const lamp = new T.MeshBasicMaterial({ color: 0xffcf68 });
   const coast = new T.Group();
   ocean.add(coast);
   beacons.forEach(([count], i) => {
     const land = new T.Group();
     land.name = 'Milestone ' + count;
-    land.position.set(3 + 2.6 * i, 0, -26 - 3 * (i % 2));
+    land.position.set(6 + 3.8 * i, 0, -40 - 5 * (i % 2));
     coast.add(land);
     function block(g: T.BufferGeometry, m: T.Material, x: number, y: number) {
       const mesh = new T.Mesh(g, m);
@@ -96,7 +99,12 @@ export function seaLife(scene: T.Scene) {
       return mesh;
     }
     block(new T.DodecahedronGeometry(2.5), stone, 0, -0.36).scale.y = 0.53;
-    const h = 1.4 + i * 0.24;
+    const h = 1.4 + Math.sin(i * 2) * 0.43;
+    glow(land, 0, h + 0.85, 0.54, 3.3);
+    for (const y of [0.84, h + 0.58, h + 1.09])
+      block(new T.CylinderGeometry(0.78, 0.79, 0.14, 16), stone, 0, y);
+    for (const dx of [-0.28, 0.28])
+      block(new T.BoxGeometry(0.09, 0.47, 0.13), lamp, dx, 1.27).position.z = 0.67;
     block(new T.CylinderGeometry(0.5, 0.78, h, 8), stone, 0, 0.64 + h * 0.5);
     block(new T.CylinderGeometry(0.43, 0.43, 0.48, 8), lamp, 0, h + 0.85);
     block(
@@ -112,17 +120,19 @@ export function seaLife(scene: T.Scene) {
     if (!ocean.visible) return;
     fleet.position.x = 5 * Math.sin(t * 0.08);
     coast.position.x = phone ? -6 : 0;
+    coast.visible = port < 0.4;
+    ridges.position.x = Math.sin(0.08 * t) * 0.8;
     pod.forEach(({ group, tail }, i) => {
       const big = i === 2,
         period = big ? 16 : 5.6;
       const f = ((t + i * 0.67) % period) / period;
       const jump = f / (big ? 0.29 : 0.58);
       const arc = Math.min(1, jump);
-      const size = big ? 2.3 : 0.74 + port * 0.1;
+      const size = big ? 1.85 : 0.74 + port * 0.1;
       group.scale.setScalar(size);
       const x = big ? -12 + arc * 10 : -6.3 + arc * 10;
       const z = big ? -13 : 3 + i * 0.96 - port * 2;
-      group.position.set(x, 4 * arc * (1 - arc) * (big ? 5 : 2.1 + port * 0.68) - (big ? 1.69 : 0.54), z);
+      group.position.set(x, 4 * arc * (1 - arc) * (big ? 4.22 : 2.1 + port * 0.68) - (big ? 1.69 : 0.54), z);
       group.rotation.z = Math.atan2((1 - 2 * arc) * (big ? 20 : 8.4 + port * 2.72), 10);
       group.visible = jump < 1;
       tail.rotation.z = Math.sin(t * (big ? 3 : 8)) * 0.42;
