@@ -1,3 +1,4 @@
+import { constellationPanel, starChart } from './celestial';
 import muralUrl from './art/one-piece.webp';
 import { latte, deskPrint, keyLight, padScreen } from './workbench';
 import type { Action } from './Desktop';
@@ -262,22 +263,26 @@ export function room(scene: T.Scene, reduced: boolean) {
     6.8,
     1
   );
-  for (let i = -2; i <= 2; i++) box(scene, ink, i * 1.82, 1.81, -3.52, 0.083, 3.7, 0.12);
-  box(scene, ink, 0, 0.4, -3.52, 7.4, 0.8, 0.17);
-  box(scene, metal, 0, 0.8, -3.48, 7.4, 0.08, 0.28);
-  box(scene, ink, 0, 3.12, -3.52, 7.4, 0.065, 0.12);
+  // A wide, uninterrupted central pane spans the workbench.
+  for (const x of [-3.59, -1.93, 1.93, 3.59]) {
+    box(scene, ink, x, 1.8, -3.52, 0.056, 3.6, 0.12);
+    box(scene, metal, x + 0.026, 1.8, -3.45, 0.009, 3.6, 0.018);
+  }
+  box(scene, ink, 0, 0.09, -3.52, 7.4, 0.18, 0.17);
+  box(scene, walnut, 0, 0.19, -3.48, 7.4, 0.044, 0.28);
+  box(scene, metal, 0, 3.53, -3.52, 7.4, 0.1, 0.12);
   const glassDrops = place(
     scene,
     plane,
     new T.MeshBasicMaterial({ map: condensation(), transparent: true, opacity: 0.66, depthWrite: false }),
     0,
-    2.18,
+    1.85,
     -3.6,
     7.35,
-    2.8,
+    3.34,
     1
   );
-  for (let i = -2; i <= 2; i++) box(scene, metal, i * 1.82 + 0.048, 1.81, -3.5, 0.017, 3.7, 0.07);
+
   const drops = new Float32Array(600 * 6);
   for (let i = 0; i < drops.length; i += 6) {
     drops[i] = Math.random() * 7.3 - 3.65;
@@ -323,6 +328,39 @@ export function room(scene: T.Scene, reduced: boolean) {
     [-0.45, 0.875, -2.83],
     [-0.36, 0.57, -2.94],
   ]);
+  // Slatted walnut soffits, inset light channels and a compass above the desk.
+  const cove = basic(0xffd69f);
+  const downlight = basic(0xffedc5);
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 15; j++) {
+      const x = side * (1.54 + j * 0.139);
+      box(scene, walnut, x, 3.545, 0, 0.109, 0.098, 7.04);
+    }
+    for (const x of [1.42, 3.31]) {
+      box(scene, metal, side * x, 3.51, 0, 0.083, 0.068, 6.98);
+      box(scene, cove, side * x, 3.474, 0, 0.034, 0.009, 6.94);
+    }
+    for (const z of [-2.82, -0.97, 0.97, 2.82]) {
+      const x = side * 2.374;
+      cyl(scene, ink, x, 3.48, z, 0.152, 0.052);
+      cyl(scene, trim, x, 3.451, z, 0.133, 0.01);
+      cyl(scene, downlight, x, 3.443, z, 0.102, 0.009);
+    }
+    for (const z of [-3.36, 3.36]) {
+      box(scene, trim, side * 0.708, 3.549, z, 1.416, 0.015, 0.028);
+    }
+  }
+  place(scene, plane, constellationPanel(), 0, 3.589, 1.69, 2.8, 3.32, 1).rotation.x = Math.PI / 2;
+  const chartZ = -1.36;
+  cyl(scene, metal, 0, 3.566, chartZ, 1.23, 0.066);
+  const chart = place(scene, new T.CircleGeometry(1.16, 96), starChart(), 0, 3.529, chartZ, 1, 1, 1);
+  chart.rotation.x = Math.PI / 2;
+  for (const radius of [1.17, 1.21, 1.28]) {
+    const ring = new T.TorusGeometry(radius, radius === 1.21 ? 0.014 : 0.009, 8, 112);
+    place(scene, ring, radius === 1.21 ? cove : trim, 0, 3.522, chartZ, 1, 1, 1).rotation.x = Math.PI / 2;
+  }
+  cyl(scene, trim, 0, 3.511, chartZ, 0.092, 0.04);
+  cyl(scene, downlight, 0, 3.488, chartZ, 0.068, 0.012);
   // Brass edging and recessed pulls along the cabinet fronts.
   box(scene, trim, 0, 0.797, -1.293, 4.763, 0.008, 0.005);
   for (const side of [-1, 1]) {
@@ -805,7 +843,7 @@ export function room(scene: T.Scene, reduced: boolean) {
     const cord: [number, number, number][] = [];
     for (let i = 0; i <= 10; i++) {
       const x = 1.82 * (section + i / 10),
-        y = 2.996 - 0.319 * Math.sin((Math.PI * i) / 10);
+        y = 3.405 - 0.28 * Math.sin((Math.PI * i) / 10);
       cord.push([x, y, -3.375]);
       if (i % 2 === 0) continue;
       cyl(scene, ink, x, y - 0.024, -3.375, 0.019, 0.047);
@@ -858,6 +896,8 @@ export function room(scene: T.Scene, reduced: boolean) {
     dayAmbient = new T.Color(0xfff4dd);
   function setLight(v: number) {
     sun = v;
+    cove.color.set(0xffd69f).multiplyScalar(1 - v * 0.47);
+    downlight.color.set(0xffedc5).multiplyScalar(1 - v * 0.32);
     dawnMaterial.opacity = v;
     sunrise.visible = v > 0;
     ambient.intensity = 0.66 + v * 1.43;
@@ -1105,7 +1145,7 @@ export function room(scene: T.Scene, reduced: boolean) {
   scene.add(dust);
   // Instant prints hanging from the outside strands.
   for (const side of [-1, 1]) {
-    const photo = group(side * 2.43, 2.459, -3.339, side * -0.07);
+    const photo = group(side * 2.81, 2.946, -3.339, side * -0.07);
     photo.rotation.z = side * 0.103;
     box(photo, cream, 0, 0, 0, 0.319, 0.349, 0.008);
     const image = side < 0 ? print('ROURKELA', 'ODISHA', 1) : print('PUNJAB', 'LPU', 2);
@@ -1359,8 +1399,8 @@ export function room(scene: T.Scene, reduced: boolean) {
   });
   // Window treatment, traffic on a distant overpass and a travelling lightning flash.
   const drapes = [-1, 1].map((s) => {
-    const geo = new T.PlaneGeometry(1.11, 3.53, 34, 16);
-    const curtain = place(scene, geo, textile('#3f3655'), 3.215 * s, 1.794, -3.203, 1, 1, 1);
+    const geo = new T.PlaneGeometry(0.46, 3.53, 34, 16);
+    const curtain = place(scene, geo, textile('#3f3655'), 3.415 * s, 1.794, -3.203, 1, 1, 1);
     return { v: geo.attributes.position, curtain };
   });
   const road = box(scene, 0x292e3a, 0, 1.857, -5.12, 12, 0.064, 0.21);
@@ -1480,7 +1520,7 @@ export function room(scene: T.Scene, reduced: boolean) {
           dy = 1.77 - v.getY(i);
         v.setZ(
           i,
-          0.073 * Math.cos(37 * x + 0.43 * dy * Math.sin(t * 1.4)) + 0.052 * dy * Math.sin(t * 1.24 + x + dy)
+          0.073 * Math.cos(64 * x + 0.43 * dy * Math.sin(t * 1.4)) + 0.052 * dy * Math.sin(t * 1.24 + x + dy)
         );
       }
       v.needsUpdate = true;

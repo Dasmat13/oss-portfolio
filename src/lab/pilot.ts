@@ -77,7 +77,7 @@ export function pilot(
     transit = false;
     camera.position.set(0, 1.89, camera.aspect < 0.86 ? 0.94 : Math.max(0.61, 4.34 / camera.aspect - 1.98));
     yaw = 0;
-    pitch = -0.205;
+    pitch = -0.078;
     focus = 0;
     highlight(0);
   }
