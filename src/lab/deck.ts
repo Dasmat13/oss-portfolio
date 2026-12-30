@@ -1,3 +1,4 @@
+import cloudURL from './art/trade.webp';
 import islandsURL from './art/islands.webp';
 import * as T from 'three';
 import woodURL from './art/walnut.webp';
@@ -19,25 +20,48 @@ export function deck(canvas: HTMLCanvasElement, activate: (n: number) => void, h
     return tex;
   }
   const sky = texture(skyURL),
+    overhead = texture(cloudURL),
     timber = texture(woodURL),
     chart = texture(mapURL);
   sky.wrapS = T.MirroredRepeatWrapping;
   sky.repeat.x = 4;
   const skyMat = new T.ShaderMaterial({
     side: T.BackSide,
-    uniforms: { sky: { value: sky }, day: { value: 0 }, level: { value: 1 } },
-    vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform sampler2D sky;uniform float day,level;varying vec2 v;
+    uniforms: { sky: { value: sky }, clouds: { value: overhead }, day: { value: 0 }, level: { value: 1 } },
+    vertexShader: `varying vec2 v;varying vec3 direction;
  void main(){
- vec3 dusk=texture2D(sky,vec2(v.x*4.,v.y)).rgb;
+   v=uv;
+   direction=position;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+    fragmentShader: `uniform sampler2D sky,clouds;uniform float day,level;
+ varying vec2 v;varying vec3 direction;
+ void main(){
+ // Keep the painted horizon at the original height and blend the pole in 3D.
+ vec3 ray=normalize(direction);
+ float altitude=clamp(ray.y,0.,1.);
+ float y=.205+ray.y*(1.0-.22*altitude);
+ vec3 dusk=texture2D(sky,vec2(v.x*4.,y)).rgb;
+ dusk=mix(dusk,vec3(.012,.008,.077),smoothstep(.58,.92,altitude));
  vec3 noon=mix(vec3(.035,.29,.78),vec3(.84,.93,1.),smoothstep(.13,.78,dusk.r));
- gl_FragColor=vec4(mix(dusk,noon,day)*level,1.);
+ vec3 cloud=texture2D(clouds,vec2(.62,.55)+ray.xz*vec2(.37,.38)).rgb;
+ noon=mix(noon,cloud,smoothstep(.5,.9,altitude));
+ vec3 c=mix(dusk,noon,day);
+ vec3 grid=ray*72.;
+ vec3 cell=floor(grid);
+ float seed=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+ float star=1.-smoothstep(.02,.17,length(fract(grid)-.5));
+ float moon=distance(ray,normalize(vec3(.36,1.,-.18)));
+ float disc=1.-smoothstep(.063,.066,moon);
+ float shade=smoothstep(.062,.065,distance(ray,normalize(vec3(.322,1.,-.15))));
+ c+=(1.-day)*vec3(1.,.89,.69)*(star*step(.87,seed)*smoothstep(.58,.9,altitude)
+    +disc*shade+.16*exp(-moon*9.));
+ gl_FragColor=vec4(c*level,1.);
  #include <colorspace_fragment>
  }`,
   });
-  const dome = new T.Mesh(new T.CylinderGeometry(100, 100, 109, 96, 1, true), skyMat);
-  dome.position.y = 34;
-  dome.rotation.y = Math.PI / 4;
+  const dome = new T.Mesh(new T.SphereGeometry(120, 96, 64), skyMat);
+  dome.rotation.y = (3 * Math.PI) / 4;
   scene.add(dome);
   scene.background = new T.Color(0x392965);
   const fill = new T.HemisphereLight(0xffebcf, 0x9874ab, 1.36),
@@ -564,6 +588,7 @@ export function deck(canvas: HTMLCanvasElement, activate: (n: number) => void, h
       pitch += (targetPitch - pitch) * k;
       if (pos.distanceTo(dest) < 0.005 && Math.abs(yaw - targetYaw) < 0.006) transit = false;
     }
+    dome.position.copy(pos);
     camera.rotation.set(pitch, yaw, still ? 0 : Math.sin(t * 0.74) * 0.012, 'YXZ');
     clouds.visible = pos.y > 3.25 && !still;
     vapour.opacity = T.MathUtils.smoothstep(pos.y, 3.25, 9) * 0.74;
@@ -636,6 +661,7 @@ export function deck(canvas: HTMLCanvasElement, activate: (n: number) => void, h
         }
       });
       sky.dispose();
+      overhead.dispose();
       renderer.dispose();
     },
   };
