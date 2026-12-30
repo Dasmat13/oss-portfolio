@@ -537,3 +537,58 @@
     bottom: auto;
   }
 }
+
+.lab .mood-list {
+  position: absolute;
+  bottom: 145px;
+  right: 3.4vw;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  background: #091327f5;
+  border: 1px solid #ecc48850;
+  border-radius: 20px;
+}
+.lab .mood-list button {
+  font-size: 13px;
+  min-height: 40px;
+}
+.lab .mood-list [aria-pressed='true'],
+.lab .suite-controls [aria-pressed='true'] {
+  background: #ffe0a7;
+  color: #15203a;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .lab .mood-list {
+    bottom: 270px;
+    right: 12px;
+    grid-template-columns: 1fr 1fr;
+    max-width: calc(100vw - 24px);
+  }
+  .lab .mood-list button {
+    padding: 4px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 500px) {
+  .lab .suite-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    bottom: 66px;
+  }
+  .lab .suite-controls button {
+    min-height: 32px;
+    height: 34px;
+  }
+  .lab .mood-list {
+    right: 12px;
+    bottom: 68px;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.lab .mood-list button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

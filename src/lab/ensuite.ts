@@ -1,3 +1,4 @@
+import { plumbing } from './water';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -169,5 +170,15 @@ export function ensuite(scene: T.Scene, walnut: T.Material, brass: T.Material) {
   const accent = new T.PointLight(0x73e4ff, 2.6, 3, 1.6);
   accent.position.set(1.55, 2.2, -2.65);
   suite.add(accent);
-  return { entrance, mirror };
+  const targets = [entrance];
+  for (const [fixture, label, x, y, z, w, h] of [
+    ['tap', 'Toggle tap', -0.48, 1.135, -3.505, 0.55, 0.37],
+    ['shower', 'Toggle shower', 1.38, 1.28, -3.13, 0.83, 2.44],
+    ['wipe', 'Wipe mirror', -0.48, 1.96, -3.84, 1.15, 1.15],
+  ] as const) {
+    const target = block(entrance.material, x, y, z, w, h, 0.05);
+    target.userData = { fixture, label };
+    targets.push(target);
+  }
+  return { targets, mirror, water: plumbing(suite, walnut, brass) };
 }
