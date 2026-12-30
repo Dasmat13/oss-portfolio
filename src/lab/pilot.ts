@@ -1,3 +1,4 @@
+import { doorway } from './ensuite';
 import type { Action } from './Desktop';
 import { approach } from './approach';
 import { flight, type Report } from './flight';
@@ -11,7 +12,8 @@ export function pilot(
   choose: (index: number) => void,
   highlight: (index: number) => void,
   action: (value: Action) => void,
-  pickup: (index: number) => void
+  pickup: (index: number) => void,
+  onBathroom: (inside: boolean) => void
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -73,7 +75,30 @@ export function pilot(
     camera.fov = camera.aspect < 0.86 ? 80 : 60;
     camera.updateProjectionMatrix();
   }
+  let inside = false;
+  let route: number[][] = [];
+  function bathroom() {
+    hint.hidden = true;
+    const exiting = camera.position.z > 3.6;
+    route = exiting
+      ? [
+          [doorway, 1.72, 4.28, doorway, 1.6, 2],
+          [doorway, 1.72, 2.42, 0, 1.55, -2],
+          [0, 1.89, 0.91, 0, 1.61, -2.25],
+        ]
+      : [
+          [-1.84, 1.7, 2.28, doorway, 1.57, 4.6],
+          [doorway, 1.7, 3.15, doorway, 1.6, 6],
+          [doorway, 1.62, 4.21, doorway, 1.34, 7.4],
+        ];
+    nextWaypoint();
+  }
+  function nextWaypoint() {
+    const pose = route.shift();
+    if (pose) aimAt(pose, true);
+  }
   function home() {
+    route = [];
     transit = false;
     camera.position.set(0, 1.89, camera.aspect < 0.86 ? 0.94 : Math.max(0.61, 4.34 / camera.aspect - 1.98));
     yaw = 0;
@@ -88,10 +113,14 @@ export function pilot(
     highlight(focus);
     aimAt(poses[focus]);
   }
-  function aimAt([x, y, z, tx, ty, tz]: number[]) {
+  function aimAt([x, y, z, tx, ty, tz]: number[], guided = false) {
+    if (!guided) {
+      route = [];
+      if (camera.position.z > 3.4) home();
+    }
     destination.set(x, y, z);
     const delta = new T.Vector3(tx, ty, tz).sub(destination);
-    if (camera.aspect < 0.86) destination.addScaledVector(delta, focus === 7 ? -0.39 : -0.62);
+    if (!guided && camera.aspect < 0.86) destination.addScaledVector(delta, focus === 7 ? -0.39 : -0.62);
     targetYaw = Math.atan2(-delta.x, -delta.z);
     targetYaw += Math.round((yaw - targetYaw) / (2 * Math.PI)) * 2 * Math.PI;
     targetPitch = Math.atan2(delta.y, Math.hypot(delta.x, delta.z));
@@ -104,6 +133,7 @@ export function pilot(
       camera
     );
     return ray.intersectObjects(screens, false).find(({ object }) => {
+      if (camera.position.z > 3.68 && !object.userData.bath) return false;
       for (let obj: T.Object3D | null = object; obj; obj = obj.parent) if (!obj.visible) return false;
       return true;
     })?.object.userData;
@@ -159,6 +189,10 @@ export function pilot(
     if (!click) return;
     const target = point(e.clientX, e.clientY);
     if (!target) return;
+    if (target.bath) {
+      bathroom();
+      return;
+    }
     if (target.action) {
       action(target.action);
       return;
@@ -197,7 +231,8 @@ export function pilot(
     const k = e.key.toLowerCase();
     if (!run && k === 'enter' && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) {
       e.preventDefault();
-      choose(focus);
+      if (inside) bathroom();
+      else choose(focus);
     }
     const toggle = ['l', 'r', 'b', 't'].indexOf(k);
     if (!run && !e.repeat && toggle >= 0) {
@@ -252,8 +287,10 @@ export function pilot(
       camera.position.lerp(destination, t);
       yaw += (targetYaw - yaw) * t;
       pitch += (targetPitch - pitch) * t;
-      if (camera.position.distanceTo(destination) < 0.006 && Math.abs(yaw - targetYaw) < 0.002)
+      if (camera.position.distanceTo(destination) < 0.006 && Math.abs(yaw - targetYaw) < 0.002) {
         transit = false;
+        nextWaypoint();
+      }
     } else {
       yaw += axis('arrowleft', 'arrowright') * dt * 1.8;
       const forward = axis('w', 's') || axis('arrowup', 'arrowdown');
@@ -261,12 +298,29 @@ export function pilot(
       if (forward || right) {
         const stride = ((keys.has('shift') ? 5.5 : 3.1) * dt) / Math.hypot(forward, right);
         const v = camera.position;
+        const previousZ = v.z;
         v.x += (right * Math.cos(yaw) - forward * Math.sin(yaw)) * stride;
         v.z += (-right * Math.sin(yaw) - forward * Math.cos(yaw)) * stride;
-        v.x = T.MathUtils.clamp(v.x, -2.65, 2.65);
-        v.z = T.MathUtils.clamp(v.z, -0.72, 2.45);
+        // Pass through the threshold only within the door jambs.
+        if (previousZ <= 2.45) {
+          v.x = T.MathUtils.clamp(v.x, -2.65, 2.65);
+          v.z = T.MathUtils.clamp(v.z, -0.72, Math.abs(v.x - doorway) < 0.48 ? 2.7 : 2.45);
+        } else if (previousZ < 4.06) {
+          v.x = T.MathUtils.clamp(v.x, doorway - 0.48, doorway + 0.48);
+        } else {
+          v.x = T.MathUtils.clamp(v.x, doorway - 1.78, doorway + 1.08);
+          v.z = T.MathUtils.clamp(
+            v.z,
+            Math.abs(v.x - doorway) < 0.48 ? 3.8 : 4.06,
+            v.x < doorway - 0.35 ? 5.56 : 6.57
+          );
+        }
         v.y = T.MathUtils.lerp(v.y, 1.89, 0.15);
       }
+    }
+    if (inside !== camera.position.z > 3.6) {
+      inside = !inside;
+      onBathroom(inside);
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     camera.updateMatrixWorld();
@@ -355,6 +409,9 @@ export function pilot(
     theme: world.theme,
     record: world.record,
     changeRoom,
+    bathroom,
+    roomPower: world.roomPower,
+    curtains: world.curtains,
     travel,
     home,
     mark,

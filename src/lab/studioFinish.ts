@@ -79,7 +79,7 @@ function rooftops(layer: number) {
   });
   const mesh = new T.Mesh(
     new T.PlaneGeometry(13.4, 2.18),
-    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
   );
   mesh.position.set(layer ? 0.33 : -0.22, 1.32, -5.85 + layer * 0.42);
   mesh.renderOrder = -2 + layer;
@@ -153,16 +153,17 @@ export function studioFinish(scene: T.Scene, city: T.Texture, morning: T.Texture
   const drops = new T.InstancedMesh(
     new T.PlaneGeometry(),
     new T.MeshBasicMaterial({ map: bead, transparent: true, depthWrite: false, opacity: 0.76 }),
-    96,
+    96
   );
   drops.frustumCulled = false;
   drops.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(drops);
   const transform = new T.Object3D();
 
-  return (t: number, sun: number, wet: boolean, sky: T.Texture) => {
+  return (t: number, sun: number, wet: boolean, sky: T.Texture, curtains: number) => {
+    floor.visible = curtains < 0.99;
     floor.material.uniforms.city.value = sky;
-    floor.material.uniforms.day.value = sun;
+    floor.material.uniforms.day.value = sun * (1 - curtains);
     blocks[0].material.opacity = 0.79 - 0.56 * sun;
     blocks[1].material.opacity = 0.94 - 0.49 * sun;
     drops.visible = wet;
@@ -171,7 +172,11 @@ export function studioFinish(scene: T.Scene, city: T.Texture, morning: T.Texture
       const u = (i * 0.618 + t * (0.044 + (i % 11) * 0.009)) % 1;
       const slip = u - Math.sin(u * Math.PI * 8) * 0.036;
       const width = 0.008 + (i % 6) * 0.002;
-      transform.position.set(3.55 * Math.sin(i * 128.18) + 0.008 * Math.sin(u * 22 + i), 3.58 - slip * 3.45, -3.565);
+      transform.position.set(
+        3.55 * Math.sin(i * 128.18) + 0.008 * Math.sin(u * 22 + i),
+        3.58 - slip * 3.45,
+        -3.565
+      );
       transform.scale.set(width, width * (4 + 3 * Math.sin(u * 25 + i)), 1);
       transform.updateMatrix();
       drops.setMatrixAt(i, transform.matrix);
