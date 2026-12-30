@@ -1,3 +1,4 @@
+import { recall, save } from './ledger';
 import { lazy, Suspense, useCallback } from 'react';
 import type { Action, App } from './Desktop';
 import { playRecord } from './beats';
@@ -47,7 +48,8 @@ export function Lab({ paused, open, inspect, search, visited }: Props) {
   const [voyage, setVoyage] = useState(false);
   const [app, setApp] = useState<App | null>(null);
   const [found, foundSet] = useState<number[]>([]);
-  const [solved, solve] = useState<number[]>([]);
+  const [solved, solve] = useState(()=>recall('quiz').filter(n=>n<4));
+ useEffect(()=>save('quiz',solved),[solved]);
   const [theme, style] = useState(3);
   const [intro, setIntro] = useState(false);
   const [notice, say] = useState('');

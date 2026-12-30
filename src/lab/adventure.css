@@ -1,0 +1,726 @@
+.adventure {
+  --ivory: #fff2d7;
+  --sun: #ffdc90;
+  inset: 0;
+  position: fixed;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: none;
+  padding: 0 5vw;
+  margin: 0;
+  background: #041b2c;
+  color: var(--ivory);
+  overscroll-behavior: contain;
+  isolation: isolate;
+  font-family: var(--display);
+  overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
+}
+.adventure[open] {
+  display: flex;
+  flex-direction: column;
+}
+.adventure .vista {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+  animation: landfall 1s both;
+}
+.vista:before,
+.vista:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.adventure .vista:before {
+  width: max(100vw, 177.78dvh);
+  height: max(56.25vw, 100dvh);
+  top: 50%;
+  left: 64%;
+  transform: translate(-64%, -50%);
+  background: url('./art/odyssey.webp') var(--corner, 0 0) / 202% 202%;
+}
+.adventure .vista:after {
+  background:
+    linear-gradient(90deg, #031324f5, #031324b8 42%, transparent 85%),
+    linear-gradient(#0313248c, transparent 22%, transparent 72%, #031324cc);
+}
+.area5 {
+  --corner: 100% 0;
+}
+.area1 {
+  --corner: 0 100%;
+}
+.area2 {
+  --corner: 100% 100%;
+}
+.area0 .vista:before,
+.area3 .vista:before,
+.area6 .vista:before {
+  background-image: url('./art/crossing.webp');
+}
+.area3 {
+  --corner: 100% 100%;
+}
+.area6 {
+  --corner: 100% 0;
+}
+.area10 .vista:before {
+  background: url('./art/chart.webp') center/cover;
+}
+.area7 .vista:before {
+  background: url('./art/galleon.webp') center/cover;
+}
+.area9 .vista:before {
+  background: url('./art/trade.webp') center/cover;
+}
+.adventure.area9 .vista:after,
+.adventure.area10 .vista:after {
+  background: linear-gradient(90deg, #031324fc, #031324e8 45%, #03132442);
+}
+@keyframes landfall {
+  from {
+    transform: scale(1.13);
+    opacity: 0.15;
+  }
+}
+.lab .adventure header,
+.lab .adventure footer,
+.rowboat,
+.reward,
+.towers {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lab .adventure header,
+.lab .adventure footer {
+  padding: 20px 0;
+  justify-content: space-between;
+}
+.lab .adventure header {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(#04172deb, transparent);
+  z-index: 3;
+}
+.lab .adventure article {
+  margin: auto 0;
+  width: min(650px, 100%);
+  padding: 3vh 0;
+  animation: landfall 0.45s both;
+}
+.adventure h2 {
+  font: 400 clamp(39px, 5.4vw, 100px) / 0.98 var(--serif);
+  letter-spacing: -0.045em;
+  margin: 12px 0 22px;
+}
+.adventure p,
+.adventure h3 {
+  max-width: 58ch;
+  line-height: 1.55;
+  font-size: clamp(15px, 1.16vw, 20px);
+  margin: 16px 0;
+  text-shadow: 0 1px 5px #001229;
+}
+.adventure p a {
+  color: var(--sun);
+}
+.lab .adventure :is(button, .rowboat a, input, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 25px;
+  padding: 10px 17px;
+  border: 1px solid #ffdfa763;
+  background: #062138dc;
+  color: white;
+  font: 600 14px var(--display);
+  max-width: 100%;
+  min-height: 41px;
+  text-decoration: none;
+  pointer-events: auto;
+  white-space: normal;
+}
+.lab .adventure :is(button, .rowboat a):is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: #ffdf94;
+  color: #132337;
+}
+.lab .adventure button:disabled {
+  opacity: 0.4;
+}
+.adventure .atlas-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin: 19px 0;
+}
+.lab .adventure .atlas-buttons button {
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+.atlas-buttons button svg {
+  margin-left: auto;
+}
+.adventure b {
+  color: #f49961;
+  font: 600 14px monospace;
+  border-radius: 50%;
+  min-width: 20px;
+  min-height: 20px;
+  display: grid;
+  place-items: center;
+}
+.adventure.area10 .atlas-buttons button:last-child {
+  grid-column: 1/-1;
+  background: #902d1d;
+}
+.lab .adventure .source-link {
+  margin-top: 20px;
+  color: var(--sun);
+}
+.adventure :is(.shellbox, .skybook, .abyss, .journal, .reward) {
+  padding: 20px;
+  background: #021321e6;
+  border: 1px solid #ffe8be6b;
+  border-radius: 15px;
+  margin: 18px 0;
+}
+.shellbox pre {
+  font: 14px/1.6 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #aaf1d6;
+  min-height: 74px;
+}
+.lab .shellbox input {
+  background: transparent;
+  border: 0;
+  width: 68%;
+  font-family: monospace;
+}
+.lab .adventure .towers button {
+  flex: 1;
+  flex-direction: column;
+  padding: 24px 8px;
+  min-height: 115px;
+  animation: bobbing 4s ease-in-out infinite alternate;
+  border-radius: 18px;
+}
+.towers button:nth-child(2) {
+  animation-delay: -2s !important;
+}
+@keyframes bobbing {
+  to {
+    translate: 0 -10px;
+  }
+}
+.adventure img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  background: #fef7e5;
+  border-radius: 50%;
+  padding: 4px;
+}
+.adventure .journal {
+  background: linear-gradient(110deg, #fff2c7, #fbd59a);
+  color: #402412;
+  box-shadow: inset 12px 0 0 #984e2e;
+  animation: leaf 0.54s both;
+  transform-origin: left;
+}
+.adventure .journal p,
+.adventure .journal em {
+  font:
+    italic 22px/1.38 'URW Chancery L',
+    'Segoe Print',
+    cursive;
+  text-shadow: none;
+}
+.adventure .journal small {
+  color: #734325;
+}
+@keyframes leaf {
+  from {
+    transform: perspective(900px) rotateY(-68deg);
+    opacity: 0.5;
+  }
+}
+.adventure .skybook,
+.adventure .abyss {
+  height: clamp(200px, 32dvh, 440px);
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 70% 85%, #1c586a, #171b42 52%, #030919);
+}
+.lab .adventure .skybook button {
+  position: absolute;
+  translate: -50% -50%;
+  font-size: 14px;
+  min-height: 0;
+  padding: 0;
+  width: 15px;
+  height: 15px;
+  background: none;
+  border: none;
+  color: white;
+  text-shadow: 0 0 6px #a7dfff;
+}
+.lab .skybook button:is(:hover, [aria-pressed='true']) {
+  scale: 1.6;
+  color: var(--sun);
+  outline: 1px solid #ffee98;
+  z-index: 2;
+}
+.skybook i {
+  position: absolute;
+  top: 0;
+  left: 25%;
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fff);
+  transform: rotate(30deg);
+  animation: meteor 5s infinite;
+}
+@keyframes meteor {
+  0%,
+  75% {
+    translate: -120px -30px;
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    translate: 290px 200px;
+    opacity: 0;
+  }
+}
+.adventure .rowboat {
+  margin: 12px 0;
+}
+.rowboat :is(.medal, .pending) {
+  font-size: 13px;
+  padding: 6px 8px;
+  border-left: 2px solid #fbb967;
+  background: #031a30ae;
+}
+.rowboat .pending {
+  border-color: #8294a5;
+  color: #c7cddb;
+}
+.adventure .abyss {
+  background: linear-gradient(#14658380, #012a4991, #01182e, #01091c) center/100% 380%;
+  transition: background-position 1.25s;
+  box-shadow: inset 0 0 60px #20f4ff47;
+}
+.lab .abyss .jelly {
+  position: absolute;
+  translate: -50% -50%;
+  background: radial-gradient(#f1d5ff, #61e7ff77);
+  box-shadow: 0 0 25px #55daff;
+  border-radius: 80px 80px 30px 30px;
+  animation: bobbing 1.4s infinite alternate;
+  width: 52px;
+  min-height: 36px;
+}
+.lab .abyss .jelly:disabled {
+  visibility: hidden;
+}
+.jelly i {
+  width: 2px;
+  height: 35px;
+  position: absolute;
+  top: 90%;
+  background: linear-gradient(#bffaff, transparent);
+  animation: sway 1s infinite alternate;
+  transform-origin: top;
+}
+.jelly i:first-child {
+  left: 20%;
+  animation-delay: -0.6s;
+}
+.jelly i:last-child {
+  left: 80%;
+  animation-delay: -0.3s;
+}
+@keyframes sway {
+  from {
+    rotate: -16deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}
+.lab .abyss .wreck {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  translate: -50% -50%;
+  color: #ffdc83;
+  border: 3px double;
+  background: #622916;
+  box-shadow: 0 0 30px #ffe49277;
+}
+.adventure .reward {
+  color: var(--sun);
+}
+.reward button {
+  margin-left: auto;
+}
+.adventure progress {
+  margin-top: 17px;
+  width: 100%;
+  accent-color: coral;
+}
+.lab .adventure.calm * {
+  animation: none !important;
+  transition: none !important;
+}
+.lab .expedition .atlas-launch {
+  color: #fff1bb;
+}
+.lab .expedition .sail-tools {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  translate: -50%;
+  display: flex;
+  gap: 6px;
+}
+.lab .expedition .sail-tools button {
+  border: 1px solid #fff4ae7d;
+  border-radius: 24px;
+  padding: 8px 14px;
+  background: #061b35e3;
+  white-space: nowrap;
+}
+.lab .cover[data-scene='0'] .atlas-launch {
+  background: #102438b8;
+  border: 1px solid #ffeda669;
+  padding: 0 16px;
+  border-radius: 32px;
+}
+@media (max-width: 760px) {
+  .adventure .vista:after,
+  .adventure.area10 .vista:after,
+  .adventure.area9 .vista:after {
+    background: linear-gradient(#02152765, #041a2fa6 25%, #031527e6 70%);
+  }
+  .lab .adventure :is(button, .rowboat a, input, select) {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .lab .adventure .atlas-buttons button {
+    font-size: 12px;
+    padding: 10px 7px;
+    gap: 4px;
+  }
+  .atlas-buttons svg {
+    display: none;
+  }
+  .adventure .atlas-buttons {
+    gap: 6px;
+  }
+  .adventure .journal p {
+    font-size: 18px;
+  }
+  .lab .adventure footer {
+    justify-content: center;
+    gap: 5px;
+  }
+  .lab .adventure .towers button {
+    font-size: 12px;
+  }
+  .lab .adventure header small {
+    font-size: 9px;
+  }
+  .lab .expedition .sail-tools button {
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+  .lab .expedition .atlas-launch {
+    font-size: 12px !important;
+    padding: 0 9px !important;
+    width: auto !important;
+    gap: 4px !important;
+  }
+  .lab .expedition .atlas-launch svg {
+    width: 14px;
+  }
+  .lab .expedition .chapter-id {
+    display: none;
+  }
+  .lab .expedition .manifest {
+    display: flex;
+    justify-content: space-between;
+  }
+  .lab .expedition .route-line button {
+    width: clamp(21px, 6.6vw, 32px);
+  }
+}
+@media (max-width: 380px) {
+  .lab .expedition .route-line button {
+    width: 20px;
+  }
+  .lab .expedition .atlas-launch svg {
+    display: none;
+  }
+  .lab .expedition .sail-tools {
+    top: 13%;
+  }
+}
+.expedition .tide {
+  transition:
+    filter 3s,
+    opacity 0.7s;
+}
+.expedition[data-climate='1'] .tide {
+  filter: sepia(0.63) saturate(1.7) hue-rotate(-23deg) brightness(0.92);
+}
+.expedition[data-climate='2'] .tide {
+  filter: brightness(0.44) saturate(0.92) hue-rotate(21deg);
+}
+.expedition[data-climate='3'] .tide {
+  filter: grayscale(0.65) brightness(0.6);
+}
+.expedition[data-climate='4'] .tide {
+  filter: sepia(0.36) hue-rotate(320deg) saturate(1.24);
+}
+.skyfx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.expedition[data-climate='3']:not(.still) .skyfx {
+  animation: thunder 11s linear infinite;
+}
+@keyframes thunder {
+  0%,
+  79%,
+  84%,
+  100% {
+    background: transparent;
+  }
+  81% {
+    background: #c8edff6e;
+  }
+  82% {
+    background: #88cafe22;
+  }
+}
+.expedition[data-climate='2'] .skyfx i {
+  position: absolute;
+  top: 20%;
+  left: 42%;
+  width: 96px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, white);
+  transform: rotate(30deg);
+  animation: meteor 6s infinite;
+}
+.lab .expedition .links {
+  max-height: 65dvh;
+  overflow: auto;
+}
+.lab .expedition .chart + .gold {
+  padding: 9px 18px;
+  border-radius: 24px;
+  margin-top: 10px;
+}
+.lab .expedition .adventure {
+  --rum: #ffe5a6;
+}
+.lab .expedition .adventure header,
+.lab .expedition .adventure footer {
+  pointer-events: auto;
+}
+.lab .expedition .adventure input {
+  pointer-events: auto;
+  user-select: text;
+}
+.lab .expedition .adventure article {
+  pointer-events: auto;
+}
+@media (max-width: 410px) {
+  .lab .expedition .manifest .atlas-launch {
+    font-size: 11px !important;
+    padding: 0 6px !important;
+  }
+}
+.lab .adventure .towers button,
+.lab .adventure .jelly {
+  animation: none;
+}
+.lab .adventure .towers button img {
+  animation: bobbing 3s infinite alternate;
+}
+.lab .adventure .jelly {
+  animation: pulseglow 2s infinite alternate;
+}
+@keyframes pulseglow {
+  to {
+    box-shadow:
+      0 0 54px #a7f8ff,
+      inset 0 0 18px #d6aaff;
+  }
+}
+.lab .adventure.area10 .atlas-buttons button:last-child:hover {
+  color: white;
+  background: #bd462f;
+}
+.lab .adventure .skybook button {
+  border-radius: 50%;
+}
+.expedition[data-climate='1'] .tide,
+.expedition[data-climate='4'] .tide {
+  filter: none;
+}
+.expedition[data-climate='2'] .tide {
+  filter: brightness(0.8);
+}
+.skyfx {
+  height: 49%;
+}
+.skyfx b {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fffbd7;
+  box-shadow: 0 0 6px #bbd9ff;
+}
+.expedition[data-climate='3'] .skyfx {
+  height: 100%;
+}
+@media (max-width: 1000px) {
+  .lab .expedition button.seasons {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .skyfx {
+    height: 27%;
+  }
+}
+.lab .expedition .sail-tools {
+  top: 30%;
+  align-items: center;
+  pointer-events: auto;
+}
+.lab .expedition .sail-tools button:not(:nth-child(2)) {
+  translate: 0 -8dvh;
+}
+.lab .area1 .towers button {
+  perspective: 360px;
+  background: linear-gradient(160deg, #102744bf, #06253bfa);
+  color: white;
+}
+.lab .area1 .towers button[aria-pressed='true'] {
+  outline: 2px solid #ffce92;
+}
+.pod-stack {
+  width: 55px;
+  transform: rotateX(30deg) rotateZ(-19deg);
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+.pod-stack i {
+  height: 15px;
+  border: 1px solid #93d1ed;
+  background: linear-gradient(90deg, #39758f, #163844);
+  box-shadow:
+    -5px 4px #142737,
+    -7px 5px #5794a7;
+  border-radius: 3px;
+}
+.pod-stack i:before {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #74ffac;
+  margin: 4px;
+  box-shadow:
+    9px 0 #ffdf84,
+    31px 0 #74ffac;
+}
+.area1:not(:has(.reward)) button:nth-child(2) .pod-stack i:before {
+  background: #ff6938;
+  box-shadow:
+    9px 0 orange,
+    31px 0 red;
+}
+.area1 .towers img {
+  position: absolute;
+  translate: 0 -24px;
+}
+.area11 {
+  --corner: 100% 0;
+}
+.grotto {
+  position: relative;
+  height: 30dvh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 110%, #0affe992, #00234c35);
+  border-radius: 50% 50% 20px 20px;
+}
+.grotto i {
+  position: absolute;
+  background: #edfffd;
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 20px 6px #2af6ff;
+  animation: pearls 7s infinite linear;
+}
+@keyframes pearls {
+  from {
+    top: 110%;
+    transform: scale(1.5);
+  }
+  to {
+    top: -10%;
+    transform: scale(0.15);
+  }
+}
+@media (max-width: 510px) {
+  .lab .archipelago button {
+    max-width: 36%;
+    font-size: 11px;
+  }
+  .lab .expedition .sail-tools button {
+    font-size: 10px;
+    padding: 6px;
+  }
+}
+@media (max-width: 510px) {
+  .lab .archipelago button {
+    max-width: 33%;
+    padding-inline: 5px;
+  }
+  .lab .archipelago button:nth-child(odd) {
+    left: 18%;
+  }
+  .lab .archipelago button:nth-child(even) {
+    left: 82%;
+  }
+  .lab .expedition .sail-tools {
+    top: 28%;
+  }
+  .lab .expedition .sail-tools button:not(:nth-child(2)) {
+    translate: 0 -10dvh;
+  }
+}

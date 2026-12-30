@@ -433,7 +433,7 @@ export function Desktop(p: Props) {
             <h2>Make it yours</h2>
             <p>
               {p.islandReward
-                ? "You solved all four island challenges. Aurora is unlocked for this visit."
+                ? "You solved all four island challenges. Aurora is unlocked."
                 : "Solve all four island challenges or collect the five technology marks near the screens and shelves to unlock Aurora."}
             </p>
             <div className="os-tokens">

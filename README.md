@@ -2,15 +2,23 @@
 
 Open source portfolio tracking upstream Kubernetes, CNCF, OpenSSF, and Go systems engineering work at [dasmat13.github.io/oss-portfolio](https://dasmat13.github.io/oss-portfolio/).
 
+## Open Source Odyssey
+
+Select **Odyssey** to play without sailing or **Recruiter** to view the professional summary, work and résumé. **Set sail** opens the five-port chart. Tap the sea, choose a port, or steer with WASD or the arrow keys. Close a port mission to read its story and choose **Keep sailing** to return. Odisha Island returns directly to the chart. Visit all five ports for a studio shortcut.
+
+- Inspect a Go utility, restore capacity for a pending pod, match the cloud platforms, select a merged PR, read the Odisha journal and recover the reef chest. These missions use local simulations. No shell commands or infrastructure changes are executed.
+- Six technology badges unlock a three-stage outage simulation. The wreck also opens a secret grotto with a pearl sail. Shipyard changes the boat’s mainsail.
+- The journal counts stars from merged pull requests, ships from distinct repositories with a tracked PR, and landmarks from merge thresholds. These use the repository’s scheduled GitHub snapshot. The standalone preview keeps its build-time data.
+- The sky changes every 24 seconds on the title screen. Use the sky control or Menu to advance it manually. Pause motion to stop the cycle. Sound is optional.
+- Port visits, badges, sail color and quiz wins stay in local browser storage under the odyssey-v1 prefix when available. Clear these keys to start again.
+
 ## Expedition
 
-Choose **Set sail** to pull back from the boat and explore the archipelago. Tap the water, use WASD or press arrow keys to steer. Choose a port by name to sail there automatically. Use **Keep sailing** to return to the sea. After visiting all four ports, the sailing view offers a shortcut to the engineering studio. Press Escape to return to the title.
-
-Scroll, swipe or press the arrow keys to loop through four illustrated stops. Each stop offers a portfolio section and an optional engineering challenge. Solve all four challenges to unlock the Aurora studio for this visit.
+Scroll, swipe or press the arrow keys to loop through four illustrated stops. Each stop offers a portfolio section and an optional engineering challenge. Solve all four challenges to unlock the Aurora studio.
 
 Choose **Board ship** to fly to the helm. Walk with WASD or the directional buttons and drag to look. The wheel and the M key open the chart. Select an island to approach it, then open the matching portfolio section. Go Harbor leads to CLI tools, Kubernetes Keep to pull requests, Cloud Falls to credentials and Upstream Summit to open-source highlights. The weather control cycles through sunset, daylight and a storm.
 
-Choose **Cabin** to enter the captain’s quarters. The chart, résumé, awards and workstation are interactive. The workstation launches the engineering studio. **Menu** provides direct access to every section, including on devices without WebGL 2. Choose **Engineering demos** for the six chapters.
+Choose **Cabin** to enter the captain’s quarters. The chart, résumé, awards and workstation are interactive. The workstation launches the engineering studio. **Menu** provides direct access to every section, including on devices without WebGL 2. Choose **Odyssey** then **Engineering demos** for the six chapters.
 
 ## Engineering story
 
