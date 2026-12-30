@@ -123,7 +123,7 @@ export function cutter() {
     ivory = sailcloth(false);
   beam([0.24, 5.4, 0], [-1.93, 5.08, 0], 0.044);
   beam([0.24, 1.43, 0], [-2.87, 1.15, 0.38], 0.052);
-  skin(42, 36, scarlet, (u, v) => [
+  const canvasSail = skin(42, 36, scarlet, (u, v) => [
     0.24 - (1 - u) * (3.08 - 0.92 * v) + 0.21 * (1 - u) * Math.sin(v * Math.PI),
     1.43 + v * 3.97 - 0.3 * (1 - u) + 0.13 * Math.sin(u * Math.PI) * (1 - v),
     0.38 * (1 - u) * (1 - v) + 0.72 * Math.sin(u * Math.PI) * (0.6 + 0.4 * Math.sin(v * Math.PI)),
@@ -139,7 +139,14 @@ export function cutter() {
     0,
   ]);
   const p = flag.attributes.position;
+  const sail = canvasSail.attributes.position,
+    rest = sail.clone();
   function flutter(t: number) {
+    const wind = 0.86 + 0.18 * Math.sin(0.91 * t);
+    for (let i = 0; i < sail.count; i++)
+      sail.setZ(i, rest.getZ(i) * (wind + 0.035 * Math.sin(t * 4 + rest.getX(i) * 6)));
+    sail.needsUpdate = true;
+    canvasSail.computeVertexNormals();
     for (let i = 0; i < p.count; i++) p.setZ(i, 0.14 * Math.sin(t * 5 + p.getX(i) * 5) * (0.24 - p.getX(i)));
     p.needsUpdate = true;
   }

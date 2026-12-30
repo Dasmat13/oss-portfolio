@@ -1,9 +1,10 @@
-import { seaLife, templeIsland } from './seaLife';
+import { seaLife } from './seaLife';
 import * as T from 'three';
 import { cutter } from './cutter';
 import duskURL from './art/voyage.webp';
 import skyURL from './art/trade.webp';
-import islandsURL from './art/islands.webp';
+import { recall } from './ledger';
+import { harbors } from './harbors';
 
 export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -11,8 +12,22 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     camera = new T.PerspectiveCamera(43, 1, 0.1, 210);
   const { boat, flutter, dye } = cutter();
   const wildlife = seaLife(scene);
-  const temple = templeIsland();
-  scene.add(temple);
+  const ports = harbors(scene);
+  const mirror = new T.WebGLRenderTarget(512, 288),
+    reflected = new T.PerspectiveCamera();
+  let boost = 1;
+  let chapter = 0,
+    blend = 0,
+    intro = 1,
+    detail = 1.5,
+    slow = 0;
+  const clock = { value: 0 },
+    flash = { value: 0 },
+    storm = { value: 0 };
+  const quality = () => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, detail, 1700 / Math.max(1, w)));
+  };
+
   const sun = new T.DirectionalLight(0xffefcd, 2.45);
   sun.position.set(5, 8, 4);
   scene.add(boat, sun, new T.HemisphereLight(0xfff7ef, 0x8ecfea, 1.75));
@@ -31,6 +46,9 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       depthWrite: false,
       depthTest: false,
       uniforms: {
+        clock,
+        flash,
+        storm,
         noon: { value: sky },
         evening: { value: dusk },
         twilight,
@@ -43,7 +61,12 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       fragmentShader: `varying vec2 v;
  uniform sampler2D noon, evening;
  uniform vec4 skyUV;
- uniform float twilight,night,morning;
+ uniform float twilight,night,morning,clock,flash,storm;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(12.43,57.21)))*43458.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+ float bank(vec2 p){return .56*noise(p)+.27*noise(p*2.1)+.13*noise(p*4.7)+.04*noise(p*9.3);}
+
  void main(){
  vec2 p=v*skyUV.xy+skyUV.zw;
  vec3 c=texture2D(noon,p).rgb;
@@ -51,6 +74,24 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
  dusk=mix(dusk,dusk*vec3(1.2,1.47,1.17),morning);
  c=mix(c,dusk,twilight);
  c=mix(c,vec3(.008,.017,.069)+.21*dusk.bgr,night);
+ float h=max(.05,p.y);
+ vec2 at=vec2((p.x-.5)*3.4/h+clock*.039,1.5/h+clock*.014);
+ float cover=bank(at);
+ float shadow=bank(at+vec2(.11,.08));
+ float volume=0.;
+ for(int j=0;j<4;j++){
+ float layer=float(j);
+ float density=noise(at*(.87+.027*layer)+vec2(layer*.031,clock*.017));
+ volume+=(1.-volume)*smoothstep(.42,.78,density)*.25;
+ }
+ float rays=pow(.5+.5*cos(atan(p.x-.73,p.y-.04)*45.+clock*.12),6.);
+ c+=vec3(1.,.8,.57)*rays*.095*volume*(1.-night);
+ c=mix(c,vec3(.64,.77,.87),.16*volume*(1.-night));
+ c=mix(c,vec3(.18,.28,.4)*(.4+1.6*max(0.,cover-shadow)),smoothstep(.44,.82,cover)*.34);
+ c=mix(c,mix(vec3(.012,.025,.06),vec3(.12,.19,.27),cover*cover)+max(0.,cover-shadow)*.55,storm*.95);
+ float wave=.6+.11*sin(p.x*10.+clock*.23)+.05*cos(p.x*22.+clock*.37);
+ c+=night*exp(-abs(p.y-wave)*9.)*(.48+.34*sin(39.*p.x+clock+4.*sin(p.x*12.)))*vec3(.06,.68,.45);
+ c+=flash*vec3(.48,.72,1.)*(.45+shadow);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -59,21 +100,13 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
   horizon.frustumCulled = false;
   horizon.renderOrder = -100;
   scene.add(horizon);
-  const atlas = loader.load(islandsURL);
-  atlas.colorSpace = T.SRGBColorSpace;
-  const lands = Array.from({ length: 4 }, (_, i) => {
-    const map = atlas.clone();
-    map.repeat.set(0.493, 0.406);
-    map.offset.set(i % 2 ? 0.506 : 0.004, i < 2 ? 0.589 : 0.08);
-    const obj = new T.Mesh(
-      new T.PlaneGeometry(1, 1),
-      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
-    );
-    scene.add(obj);
-    return obj;
-  });
   const water = new T.ShaderMaterial({
     uniforms: {
+      image: { value: mirror.texture },
+      resolution: { value: new T.Vector2() },
+      mirrored: { value: 0 },
+      flash,
+      storm,
       time: { value: 0 },
       vessel: { value: new T.Vector3() },
       course: { value: 0 },
@@ -94,7 +127,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     fragmentShader: `
  varying vec3 world;
  uniform float time,course,speed,overview,twilight,night;
- uniform vec3 vessel;
+ uniform vec3 vessel;uniform sampler2D image;uniform vec2 resolution;uniform float flash,storm,mirrored;
  void main(){
  vec2 a=world.xz-vessel.xz;
  vec2 b=mat2(cos(course),sin(course),-sin(course),cos(course))*a/mix(1.,.4,overview);
@@ -116,6 +149,12 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
  c=mix(c,vec3(.35,.71,.89),smoothstep(24.,103.,d));
  c=mix(c,c*vec3(.85,.33,.42)+gloss*vec3(1.,.27,.04)*(.27+.64*smoothstep(.2,1.9,w)),twilight*(1.-overview));
  c=mix(c,c*vec3(.18,.28,.65),night*(1.-overview));
+ c=mix(c,c*vec3(.11,.18,.25),storm);
+ vec2 uv=gl_FragCoord.xy/resolution;
+ vec3 refl=texture2D(image,vec2(uv.x,1.-uv.y)+vec2(.005*r,.015*w)).rgb;
+ c=mix(c,refl,mirrored*(.19+.26*smoothstep(7.,25.,d)));
+ c+=vec3(.09,.44,.56)*pow(max(0.,1.-abs(sin(q.x*1.42+sin(q.y*2.))+cos(q.y*2.1+sin(q.x)))),9.)*(1.-storm)*.45;
+ c+=flash*vec3(.3,.61,.92);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -189,7 +228,8 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     if (w !== canvas.clientWidth || h !== canvas.clientHeight) {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65, 1700 / w));
+      detail = Math.min(1.55, detail);
+      quality();
       renderer.setSize(w, h, false);
       target.set(0, 0, 0);
       pos.copy(target);
@@ -197,18 +237,42 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     }
     if (!freeze) t += dt;
     const phone = w / h < 1;
+    if (!freeze && dt > 0.045) slow++;
+    else slow = Math.max(0, slow - 1);
+    if (slow > 30 && detail > 0.84) {
+      detail = 0.83;
+      quality();
+    }
+    const wanted = Number(chapter > 0);
+    blend = freeze ? wanted : T.MathUtils.damp(blend, wanted, 4, dt);
+    intro = freeze || chapter || play ? 0 : Math.max(0, intro - dt * 0.43);
+    clock.value = t;
+    storm.value = freeze
+      ? Number(setting === 3)
+      : T.MathUtils.damp(storm.value, Number(setting === 3), 2.8, dt);
+    flash.value = freeze
+      ? 0
+      : storm.value * Math.pow(Math.max(0, Math.cos(1.04 * t)), 128) * (0.35 + 0.35 * Math.cos(45 * t));
+    scene.fog = new T.FogExp2(
+      setting === 3 ? 0x36536b : setting === 2 ? 0x342e62 : 0xb5dbef,
+      0.003 + storm.value * 0.011,
+    );
     zoom = freeze ? Number(play) : T.MathUtils.damp(zoom, Number(play), 5, dt);
     if (Math.abs(zoom - Number(play)) < 0.005) zoom = Number(play);
     const mix = T.MathUtils.lerp;
     const distance = phone ? Math.max(24, (11.7 * h) / w) : Math.max(13.6, (18 * h) / w);
     camera.aspect = w / h;
     camera.position.set(0, mix(2.45, phone ? 26 : 20, zoom), mix(distance, 14, zoom));
-    camera.lookAt(0, mix(2.7, 0, zoom), 0);
+    camera.position.y += blend * 2.47 + intro * 5;
+    camera.position.z += blend * (phone ? 4 : 2) + intro * 13;
+    camera.position.x = intro * 7 + blend * Math.sin(t * 0.23) * 1.8;
+    const lookY = mix(2.7, 0, zoom) + blend * 1.75;
+    camera.lookAt(0, lookY, 0);
     camera.setViewOffset(
       w,
       h,
-      -(phone ? -0.036 : 0.184) * w * (1 - zoom),
-      (phone ? 0.207 : 0.012) * h * (1 - zoom),
+      -(phone ? -0.036 * (1 - blend) : 0.184 + blend * 0.027) * w * (1 - zoom),
+      (phone ? 0.207 : 0.012 - blend * 0.081) * h * (1 - zoom),
       w,
       h,
     );
@@ -224,26 +288,12 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
     ] as const)
       uniform.value = freeze ? to : T.MathUtils.damp(uniform.value, to, 1.4, dt);
     sun.color.setRGB(1, 1 - 0.49 * twilight.value, 1 - 0.67 * twilight.value);
-    sun.intensity = 2.4 - night.value * 1.6;
+    sun.intensity = 2.4 - night.value * 1.6 + flash.value * 4;
     // Intersect the sea only after the camera has tilted toward the chart.
     const unit = zoom < 0.86 ? 1 : point(0.6, 0.5).distanceTo(point(0.5, 0.5));
     const scale = mix(1, Math.min(0.53, unit * 0.31), zoom);
     const spots = zoom < 0.86 ? [] : coords.map(([x, y]) => point(x, mix(0.55, y, zoom)));
-    temple.visible = zoom > 0.91;
-    if (temple.visible) {
-      temple.position.copy(spots[4]);
-      temple.scale.setScalar((Math.min(1.35, unit * 0.93) * (zoom - 0.91)) / 0.09);
-    }
-    lands.forEach((land, i) => {
-      const wide = unit * (phone ? 2.95 : 1.74);
-      const visible = zoom > 0.86;
-      land.visible = visible;
-      if (!visible) return;
-      land.quaternion.copy(camera.quaternion);
-      land.position.copy(spots[i]).add(new T.Vector3(0, wide * 0.24, 0).applyQuaternion(camera.quaternion));
-      land.scale.set(wide, wide * 0.68, 1);
-      land.material.opacity = (zoom - 0.86) / 0.14;
-    });
+    ports(chapter, t, zoom, spots, unit, phone);
     let speed = 1;
     if (play && zoom >= 0.98) {
       if (waiting) {
@@ -266,7 +316,9 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       if (speed > 0.01) {
         aim = Math.atan2(-dir.z, dir.x);
         pos.add(
-          dir.normalize().multiplyScalar(Math.min(pos.distanceTo(target), dt * Math.max(unit * 2.7, 6))),
+          dir
+            .normalize()
+            .multiplyScalar(Math.min(pos.distanceTo(target), dt * boost * Math.max(unit * 2.7, 6))),
         );
       }
       const near = spots.findIndex((s) => pos.distanceTo(s) < unit * 0.78);
@@ -281,26 +333,48 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       pos.multiplyScalar(1 - Math.min(1, dt * 5));
       aim = -0.23 + 0.13 * Math.sin(0.41 * t);
     }
-    boat.scale.setScalar(scale);
+    boat.scale.setScalar(scale * (1 - 0.62 * blend));
     boat.position.copy(pos);
+    boat.position.x -= blend * 4;
+    boat.position.z -= blend * 1.35;
     boat.position.y = 0.08 * Math.sin(1.44 * t) - 0.17 * (1 - zoom);
     const delta = aim - boat.rotation.y;
     boat.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 6);
     boat.rotation.z = 0.041 * Math.sin(t * 1.67);
     boat.rotation.x = 0.052 * Math.cos(t * 1.42);
     flutter(t);
-    wildlife(t, zoom, phone);
+    wildlife(t, zoom, phone, blend);
     water.uniforms.overview.value = zoom;
     water.uniforms.time.value = t;
     water.uniforms.vessel.value.copy(pos);
     water.uniforms.course.value = boat.rotation.y;
     water.uniforms.speed.value = speed;
+    const waterFX = water.uniforms;
+    renderer.getDrawingBufferSize(waterFX.resolution.value);
+    waterFX.mirrored.value = zoom < 0.2 && detail > 0.84 ? 1 : 0;
+    if (waterFX.mirrored.value) {
+      reflected.copy(camera);
+      reflected.position.y *= -1;
+      reflected.lookAt(0, -lookY, 0);
+      reflected.setViewOffset(w, h, camera.view!.offsetX, -camera.view!.offsetY, w, h);
+      sea.visible = false;
+      renderer.setRenderTarget(mirror);
+      renderer.render(scene, reflected);
+      sea.visible = true;
+      renderer.setRenderTarget(null);
+    }
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(draw);
   return {
     sail,
     dye,
+    chapter: (n: number) => {
+      chapter = n;
+    },
+    skip: () => {
+      intro = 0;
+    },
     skyMode: (n: number) => {
       setting = n;
     },
@@ -312,6 +386,7 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
         target.set(0, 0, 0);
         pos.copy(target);
       }
+      boost = recall('marks').length * 2 + recall('extras').length + recall('shell').length >= 4 ? 1.35 : 1;
       play = game;
       pause = paused;
       freeze = still;
@@ -323,12 +398,13 @@ export function tide(canvas: HTMLCanvasElement, arrive: (id: number) => void) {
       window.removeEventListener('blur', clear);
       scene.traverse((o) => {
         if (o instanceof T.Mesh) {
+          if (o instanceof T.InstancedMesh) o.dispose();
           o.geometry.dispose();
           o.material.map?.dispose();
           o.material.dispose();
         }
       });
-      atlas.dispose();
+      mirror.dispose();
       dusk.dispose();
       sky.dispose();
       renderer.dispose();

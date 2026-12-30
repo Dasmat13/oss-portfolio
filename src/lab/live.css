@@ -1,0 +1,237 @@
+.lab .expedition.cover:not([data-scene='0']) canvas.tide.active {
+  opacity: 1;
+}
+.lab .expedition:has(.adventure[open]) :is(.bridge, .haze, .skyfx, .skip-voyage) {
+  visibility: hidden;
+}
+.adventure::backdrop {
+  background: transparent;
+}
+.lab .expedition .skip-voyage {
+  position: absolute;
+  right: 6vw;
+  bottom: 18vh;
+  z-index: 2;
+  color: white;
+  padding: 9px 15px;
+  border: 1px solid #fffa;
+  border-radius: 24px;
+  background: #06193699;
+}
+.fallback-sea {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0b2545, #4387b1 55%, #136574 56%, #072a48);
+}
+.lab .expedition[data-scene='1'] .tide {
+  filter: saturate(0.91) brightness(0.82);
+}
+.lab .cover[data-scene='1'] .haze {
+  background:
+    linear-gradient(90deg, #031328e8, transparent 74%), linear-gradient(#051326a1, transparent 48%, #051326a1);
+}
+@media (max-aspect-ratio: 1/1) {
+  .lab .expedition .skip-voyage {
+    top: 11vh;
+    bottom: auto;
+  }
+  .lab .cover[data-scene='1'] .haze {
+    background: linear-gradient(#04152a88, transparent 28%, #02142ad9 58%);
+  }
+}
+.lab .expedition.cover button.shore-link {
+  position: absolute;
+  right: 6vw;
+  bottom: 19%;
+  padding: 12px 20px;
+  background: #092342ba;
+  border: 1px solid #fff2b6aa;
+  border-radius: 24px;
+  pointer-events: auto;
+}
+.lab .adventure .ashore {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: auto;
+  background: #042134;
+  overflow: hidden;
+}
+.ashore canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  touch-action: none;
+}
+.lab .adventure .ashore header {
+  padding: 18px 5%;
+  color: #fff;
+  text-shadow: 0 2px 4px black;
+}
+.lab .adventure .ashore aside {
+  position: absolute;
+  bottom: 4%;
+  right: 4%;
+  max-width: min(580px, 62%);
+  border-radius: 15px;
+  background: #02172ac7;
+  padding: 15px;
+}
+.lab .ashore .rowboat {
+  margin-bottom: 0;
+}
+.lab .adventure .ashore button.stick {
+  position: absolute;
+  bottom: 8%;
+  left: 5%;
+  background: #082c4e99;
+  border: 2px solid #fff9;
+  width: 92px;
+  height: 92px;
+  touch-action: none;
+  font-size: 28px;
+}
+.ashore .minisea {
+  position: absolute;
+  top: 15%;
+  right: 4%;
+  width: 100px;
+  height: 100px;
+  border: 1px solid #ffffcc99;
+  border-radius: 50%;
+  background: radial-gradient(#12677288, #02253dee);
+  box-shadow: inset 0 0 0 5px #ffe8ab42;
+}
+.ashore .minisea i,
+.ashore .minisea b {
+  position: absolute;
+  left: 44px;
+  top: 39px;
+  color: #fff;
+  font-size: 15px;
+}
+.ashore .minisea b {
+  translate: -50% -50%;
+  color: gold;
+}
+.ashore small {
+  margin-bottom: 9px;
+}
+.lab .adventure summary {
+  cursor: pointer;
+  margin-top: 18px;
+  color: #ffd898;
+}
+.lab .adventure .month-bars {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  margin: 15px 0;
+  overflow-x: auto;
+}
+.lab .adventure .month-bars button {
+  background: #6be8e4;
+  border-radius: 4px;
+  padding: 0;
+  width: 32px;
+  min-height: 12px;
+}
+.brief,
+.arrival-final {
+  padding: 18px;
+  border: 1px solid #fff3c567;
+  border-radius: 16px;
+  background: #031c36bb;
+}
+.brief div {
+  animation: landfall 0.5s;
+}
+.arrival-final {
+  animation: lab-in 3s both;
+}
+@keyframes lab-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+.lab .adventure.calm .arrival-final {
+  animation: none;
+}
+.lab .expedition .adventure::backdrop {
+  background: transparent;
+}
+@media (pointer: fine) {
+  .lab .expedition button {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' width='28' height='28'%3E%3Cpath d='M2 1L24 17L13 16L8 25Z' fill='%23ffdd97' stroke='%23041d35' stroke-width='2'/%3E%3C/svg%3E")
+        2 1,
+      pointer;
+  }
+}
+@media (max-width: 760px) {
+  .lab .expedition.cover button.shore-link {
+    top: 34%;
+    bottom: auto;
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .lab .adventure .ashore header {
+    padding: 10px 3%;
+    font-size: 12px;
+  }
+  .lab .adventure .ashore aside {
+    padding: 9px;
+  }
+  .lab .adventure .ashore aside button {
+    font-size: 11px;
+    min-height: 31px;
+  }
+  .ashore .rowboat {
+    gap: 4px;
+  }
+  .ashore .minisea {
+    scale: 0.8;
+    transform-origin: right top;
+  }
+}
+.lab .adventure .identity {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.lab .adventure .identity svg {
+  width: 90px;
+  height: 90px;
+}
+.lab .adventure .ashore .bird {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.lab .adventure .ashore aside p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.lab .adventure .ashore aside {
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+@media (max-width: 520px) {
+  .lab .adventure header {
+    gap: 4px;
+  }
+  .lab .adventure header small {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .lab .expedition.cover button.shore-link {
+    right: 3%;
+    top: auto;
+    bottom: 24%;
+  }
+}

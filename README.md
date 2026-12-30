@@ -12,9 +12,17 @@ Select **Odyssey** to play without sailing or **Recruiter** to view the professi
 - The sky changes every 24 seconds on the title screen. Use the sky control or Menu to advance it manually. Pause motion to stop the cycle. Sound is optional.
 - Port visits, badges, sail color and quiz wins stay in local browser storage under the odyssey-v1 prefix when available. Clear these keys to start again.
 
+## Walk ashore
+
+Choose **Odyssey → Walk ashore** or select **Explore island → Walk ashore** from a story port. Move with WASD or the touch joystick and drag to look around. The destination buttons guide you to the engineer, museum and cave. Use the interaction button when you arrive.
+
+- Earn seven badges and resolve the Security Fortress incident to raise Beacon Island. Visit the lab for your ending and downloadable certificate.
+- Shipyard customizations, side quests and XP use local browser storage. The Captain searches the bundled portfolio for relevant answers offline. No messages are sent to an AI service.
+- Sailing and walking require WebGL 2. The ocean adjusts rendering resolution and disables the reflection pass on slower devices. Use the pause control to stop ambient motion.
+
 ## Expedition
 
-Scroll, swipe or press the arrow keys to loop through four illustrated stops. Each stop offers a portfolio section and an optional engineering challenge. Solve all four challenges to unlock the Aurora studio.
+Scroll, swipe or press the arrow keys to loop through four live ports. Each stop offers a portfolio section and an optional engineering challenge. Solve all four challenges to unlock the Aurora studio.
 
 Choose **Board ship** to fly to the helm. Walk with WASD or the directional buttons and drag to look. The wheel and the M key open the chart. Select an island to approach it, then open the matching portfolio section. Go Harbor leads to CLI tools, Kubernetes Keep to pull requests, Cloud Falls to credentials and Upstream Summit to open-source highlights. The weather control cycles through sunset, daylight and a storm.
 
