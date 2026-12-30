@@ -15,55 +15,10 @@
 .expedition.cover[data-scene='4'] {
   --rum: #abf8d8;
 }
-.landscapes,
-.landscapes:after,
-.sea-cut,
-.landscapes > div {
+.sea-cut {
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-.landscapes {
-  overflow: hidden;
-  isolation: isolate;
-}
-.landscapes:after {
-  content: '';
-  background:
-    linear-gradient(90deg, #060e21ef, #081325a6 29%, transparent 65%),
-    linear-gradient(#070e2399, transparent 25%, transparent 67%, #020a1aef);
-}
-.landscapes > div {
-  opacity: 0;
-  transition: opacity 0.86s ease;
-}
-.landscapes .current {
-  opacity: 1;
-}
-.landscapes [data-view='0'] {
-  background: url('./art/galleon.webp') 56% center/cover;
-}
-.landscapes > div:not(:first-child) {
-  width: max(100vw, 177.78dvh);
-  height: max(56.25vw, 100dvh);
-  left: 67%;
-  top: 50%;
-  transform: translate(-67%, -50%);
-  background-image: url('./art/crossing.webp');
-  background-size: 201% 201%;
-  background-position: var(--pos);
-}
-.landscapes [data-view='1'] {
-  --pos: 0 0;
-}
-.landscapes [data-view='2'] {
-  --pos: 100% 0;
-}
-.landscapes [data-view='3'] {
-  --pos: 0 100%;
-}
-.landscapes [data-view='4'] {
-  --pos: 100% 100%;
 }
 .sea-cut {
   background: linear-gradient(110deg, transparent 30%, #ffeec92b 50%, transparent 70%);
@@ -260,25 +215,6 @@
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .landscapes:after {
-    background: linear-gradient(#031227de, transparent 21%, transparent 34%, #061123b3 49%, #071222 65%);
-  }
-  .landscapes [data-view='0'] {
-    background-size: auto 62%;
-    background-position: 70% 0;
-    background-repeat: no-repeat;
-  }
-  .landscapes > div:not(:first-child) {
-    height: max(62dvh, 56.25vw);
-    width: max(110.25dvh, 100vw);
-    top: 0;
-    left: 80%;
-    transform: translateX(-80%);
-  }
-  .landscapes [data-view='1'] {
-    left: 91% !important;
-    transform: translateX(-91%) !important;
-  }
   .lab .cover .story-copy {
     width: 100%;
   }
@@ -381,14 +317,30 @@
   color: #101423;
   text-shadow: none;
 }
-.lab .expedition.cover .title button.gold:hover { background: #fff3dc; }
+.lab .expedition.cover .title button.gold:hover {
+  background: #fff3dc;
+}
 @media (max-aspect-ratio: 1/1) {
-  .lab .expedition .title :is(.proof, .board-here) { margin-inline: auto; }
+  .lab .expedition .title :is(.proof, .board-here) {
+    margin-inline: auto;
+  }
 }
 @media (max-width: 365px) {
-  .chapter-id { display: none; }
-  .lab .expedition .manifest { display: flex; justify-content: space-between; }
-  .lab .expedition .route-line button { width: 29px; }
-  .lab .expedition .title > div button { font-size: 12px; padding: 0 8px; }
-  .lab .expedition > .bridge > header > nav { gap: 7px; }
+  .chapter-id {
+    display: none;
+  }
+  .lab .expedition .manifest {
+    display: flex;
+    justify-content: space-between;
+  }
+  .lab .expedition .route-line button {
+    width: 29px;
+  }
+  .lab .expedition .title > div button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .lab .expedition > .bridge > header > nav {
+    gap: 7px;
+  }
 }

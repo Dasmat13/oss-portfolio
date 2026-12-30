@@ -10,7 +10,7 @@
   border: none;
   padding: 0 5vw;
   margin: 0;
-  background: #041b2c;
+  background: transparent;
   color: var(--ivory);
   overscroll-behavior: contain;
   isolation: isolate;
@@ -36,47 +36,10 @@
   position: absolute;
   inset: 0;
 }
-.adventure .vista:before {
-  width: max(100vw, 177.78dvh);
-  height: max(56.25vw, 100dvh);
-  top: 50%;
-  left: 64%;
-  transform: translate(-64%, -50%);
-  background: url('./art/odyssey.webp') var(--corner, 0 0) / 202% 202%;
-}
 .adventure .vista:after {
   background:
     linear-gradient(90deg, #031324f5, #031324b8 42%, transparent 85%),
     linear-gradient(#0313248c, transparent 22%, transparent 72%, #031324cc);
-}
-.area5 {
-  --corner: 100% 0;
-}
-.area1 {
-  --corner: 0 100%;
-}
-.area2 {
-  --corner: 100% 100%;
-}
-.area0 .vista:before,
-.area3 .vista:before,
-.area6 .vista:before {
-  background-image: url('./art/crossing.webp');
-}
-.area3 {
-  --corner: 100% 100%;
-}
-.area6 {
-  --corner: 100% 0;
-}
-.area10 .vista:before {
-  background: url('./art/chart.webp') center/cover;
-}
-.area7 .vista:before {
-  background: url('./art/galleon.webp') center/cover;
-}
-.area9 .vista:before {
-  background: url('./art/trade.webp') center/cover;
 }
 .adventure.area9 .vista:after,
 .adventure.area10 .vista:after {

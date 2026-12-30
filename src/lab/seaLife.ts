@@ -107,7 +107,7 @@ export function seaLife(scene: T.Scene) {
     );
     if (i >= 3) for (const s of [-1, 1]) block(new T.BoxGeometry(0.65, 1.68, 0.8), stone, s, 1.37);
   });
-  return (t: number, zoom: number, phone: boolean) => {
+  return (t: number, zoom: number, phone: boolean, port = 0) => {
     ocean.visible = zoom < 0.39;
     if (!ocean.visible) return;
     fleet.position.x = 5 * Math.sin(t * 0.08);
@@ -118,12 +118,12 @@ export function seaLife(scene: T.Scene) {
       const f = ((t + i * 0.67) % period) / period;
       const jump = f / (big ? 0.29 : 0.58);
       const arc = Math.min(1, jump);
-      const size = big ? 2.3 : 0.61;
+      const size = big ? 2.3 : 0.74 + port * 0.1;
       group.scale.setScalar(size);
       const x = big ? -12 + arc * 10 : -6.3 + arc * 10;
-      const z = big ? -13 : 3 + i * 0.96;
-      group.position.set(x, 4 * arc * (1 - arc) * (big ? 5 : 1.65) - (big ? 1.69 : 0.54), z);
-      group.rotation.z = Math.atan2((1 - 2 * arc) * (big ? 20 : 6.6), 10);
+      const z = big ? -13 : 3 + i * 0.96 - port * 2;
+      group.position.set(x, 4 * arc * (1 - arc) * (big ? 5 : 2.1 + port * 0.68) - (big ? 1.69 : 0.54), z);
+      group.rotation.z = Math.atan2((1 - 2 * arc) * (big ? 20 : 8.4 + port * 2.72), 10);
       group.visible = jump < 1;
       tail.rotation.z = Math.sin(t * (big ? 3 : 8)) * 0.42;
       for (let j = 0; j < 32; j++) {

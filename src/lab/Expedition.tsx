@@ -1,4 +1,5 @@
 import { Challenge, Route, Story } from './Crossing';
+import './live.css';
 import { Odyssey } from './Odyssey';
 import { merges, recall, save } from './ledger';
 import { ports } from './ports';
@@ -70,9 +71,34 @@ function Air({ still, scene }: { still: boolean; scene: number }) {
           g.lineTo(x - 4, u * h + 14);
         }
         g.stroke();
+        for (let i = 0; i < 42; i++) {
+          const u = (0.39 * i + t * (0.052 + 0.004 * (i % 7))) % 1;
+          const x = ((0.618 * i) % 1) * w + Math.sin(u * 8) * 4,
+            y = u * h;
+          g.beginPath();
+          g.ellipse(x, y, 1 + (i % 4), 2 + (i % 5), 0.14, 0, Math.PI * 2);
+          g.fillStyle = '#cee9ff20';
+          g.fill();
+          g.beginPath();
+          g.arc(x - 1, y + 1, 1 + (i % 3), 0, 1.3);
+          g.stroke();
+        }
         return;
       }
       if (scene === 4 || scene === 3) {
+        if (scene === 4)
+          for (let i = 0; i < 5; i++) {
+            const ph = (t * 0.21 + i * 0.184) % 1;
+            if (ph > 0.24) continue;
+            const x = (i * 0.179 + ph) * w,
+              y = (i * 0.026 + ph * 0.65) * h;
+            g.strokeStyle = 'rgba(220,255,255,' + Math.sin(ph * 13) + ')';
+            g.lineWidth = 1.3;
+            g.beginPath();
+            g.moveTo(x - 68, y - 31);
+            g.lineTo(x, y);
+            g.stroke();
+          }
         for (let i = 0; i < 140; i++) {
           const x = ((i * 0.641 + Math.sin(i + t) * 0.008) % 1) * w,
             y = ((i * 0.393 + t * (0.014 + (i % 3) * 0.018)) % 1) * h;
@@ -118,8 +144,20 @@ export function Expedition(
   const [won, mark] = useState(() => recall('marks').filter((n) => n < 7));
   const [pigment, dye] = useState(() => Math.min(4, recall('color')[0] || 0));
   const [start, begin] = useState(10);
-  const [climate, change] = useState(0);
+  const [climate, change] = useState(() => {
+    const h = new Date().getHours();
+    return h < 5 || h >= 20 ? 2 : h < 8 ? 4 : h < 17 ? 0 : 1;
+  });
+  const [stage, setStage] = useState(10);
+  const [opening, introduce] = useState(true);
+  useEffect(() => {
+    if (!available) return;
+    const timeout = setTimeout(() => introduce(false), 3100);
+    return () => clearTimeout(timeout);
+  }, [available]);
   function adventure(n: number) {
+    if (view === 'ship') setView('cover');
+    setStage(n);
     begin(n);
     show('adventure');
   }
@@ -160,8 +198,15 @@ export function Expedition(
   const actions = useRef<(n: number) => void>(() => {});
   const oceanActive = view === 'cover';
   useEffect(() => {
-    if (available && oceanActive) fleet.current?.skyMode(sailing ? 0 : climate);
-  }, [available, oceanActive, sailing, climate]);
+    const target =
+      panel === 'adventure' ? ([1, 2, 3, 4, 5, 3, 2, 0, 5, 0, 0, 3, 2, 4, 4, 6, 0, 6][stage] ?? 0) : index;
+    fleet.current?.chapter(
+      stage === 15 && panel === 'adventure' && (won.length < 7 || !recall('extras').includes(12))
+        ? 0
+        : target,
+    );
+    fleet.current?.skyMode(target ? [0, 3, 1, 0, 2, 4, 2][target] : sailing ? 0 : climate);
+  }, [available, oceanActive, sailing, climate, index, stage, panel, won.length]);
   useEffect(() => {
     if (available && oceanActive) fleet.current?.dye(pigment);
     save('color', [pigment]);
@@ -202,8 +247,12 @@ export function Expedition(
     };
   }, [oceanActive]);
   useEffect(() => {
-    fleet.current?.settings(sailing, still, index !== 0 || !!panel || props.paused || props.leaving);
-  }, [sailing, still, panel, props.paused, props.leaving, available, index]);
+    fleet.current?.settings(
+      sailing && panel !== 'adventure',
+      still,
+      (!!panel && (panel !== 'adventure' || stage === -1)) || props.paused || props.leaving,
+    );
+  }, [sailing, still, panel, props.paused, props.leaving, available, index, stage]);
   function go(i: number) {
     sail(false);
     show(null);
@@ -293,7 +342,7 @@ export function Expedition(
   return (
     <div
       data-scene={index}
-      data-climate={sailing ? 0 : climate}
+      data-climate={index ? [0, 3, 1, 0, 2][index] : sailing ? 0 : climate}
       className={
         'expedition ' +
         view +
@@ -326,11 +375,7 @@ export function Expedition(
     >
       {view === 'cover' ? (
         <>
-          <div className="landscapes" aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} data-view={i} className={i === index ? 'current' : ''} />
-            ))}
-          </div>
+          <div className="fallback-sea" />
           {oceanActive && (
             <canvas
               className={'tide ' + (available ? 'active' : '')}
@@ -339,7 +384,18 @@ export function Expedition(
               onPointerDown={(e) => fleet.current?.sail(e.clientX / innerWidth, e.clientY / innerHeight)}
             />
           )}
-          {index === 0 && <div className="haze" />}
+          <div className="haze" />
+          {opening && !still && !index && !sailing && available && (
+            <button
+              className="skip-voyage"
+              onClick={() => {
+                fleet.current?.skip();
+                introduce(false);
+              }}
+            >
+              Skip intro
+            </button>
+          )}
           {!index && !sailing && (
             <div className="skyfx" aria-hidden="true">
               <i />
@@ -353,7 +409,7 @@ export function Expedition(
             </div>
           )}
           <Air
-            scene={index === 0 && climate === 3 ? 1 : index}
+            scene={index === 0 && climate === 2 ? 4 : index === 0 && climate === 3 ? 1 : index}
             still={still || props.paused || !!panel || sailing}
           />
           <div key={index} className={'sea-cut ' + (direction < 0 ? 'reverse' : '')} aria-hidden="true" />
@@ -492,6 +548,11 @@ export function Expedition(
                 </div>
               </section>
             )}
+            {index > 0 && (
+              <button className="shore-link" onClick={() => adventure(index - 1)}>
+                Explore island →
+              </button>
+            )}
             <footer className="manifest">
               <div className="chapter-id">
                 <small>0{index + 1}　/　05</small>
@@ -605,6 +666,7 @@ export function Expedition(
       {panel === 'adventure' && (
         <Odyssey
           start={start}
+          stage={setStage}
           close={() => show(null)}
           still={still}
           won={won}
@@ -657,6 +719,20 @@ export function Expedition(
               </>
             ) : (
               <div className="links">
+                {document.fullscreenEnabled && (
+                  <button
+                    onClick={() => {
+                      const task = document.fullscreenElement
+                        ? document.exitFullscreen()
+                        : document.documentElement.requestFullscreen();
+                      void task.catch(() => {});
+                      show(null);
+                    }}
+                  >
+                    Fullscreen
+                  </button>
+                )}
+                <button onClick={() => adventure(14)}>Ask the Captain</button>
                 <button onClick={() => adventure(10)}>Odyssey atlas</button>
                 <button onClick={() => adventure(9)}>Recruiter view</button>
                 <button onClick={() => adventure(7)}>Shipyard</button>
