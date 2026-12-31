@@ -12,9 +12,75 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-30';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-31';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
+  {
+    "number": 74,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Add interactive shower, tap, mirror, bathroom door and saved lighting presets",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/74",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 73,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Give Studio 13 a panoramic window and illuminated compass ceiling",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/73",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 72,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Carry the coastal lighting and materials into Studio 13",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/72",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 71,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Add depth and weathering to the ship, live ports and pier",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/71",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 70,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Replace static port backgrounds with live 3D seas and walkable islands",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/70",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
+  {
+    "number": 69,
+    "repo": "Dasmat13/oss-portfolio",
+    "title": "Open Source Odyssey \u2014 playable portfolio, GitHub star chart and recruiter view",
+    "url": "https://github.com/Dasmat13/oss-portfolio/pull/69",
+    "state": "merged",
+    "draft": false,
+    "created_at": "2026-12-30",
+    "closed_at": "2026-12-30",
+    "labels": []
+  },
   {
     "number": 68,
     "repo": "Dasmat13/oss-portfolio",
