@@ -12,7 +12,7 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2026-12-31';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2027-01-01';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
   {
@@ -1058,16 +1058,16 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/backstage",
     "title": "docs(gitlab): move gitlab events module documentation to backstage.io",
     "url": "https://github.com/backstage/backstage/pull/36822",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-11-13",
-    "closed_at": null,
+    "closed_at": "2026-12-31",
     "labels": [
       "area:documentation",
       "area:microsite",
       "area:events",
       "size:medium",
-      "waiting-for:review"
+      "waiting-for:merge"
     ]
   },
   {
@@ -1075,16 +1075,16 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/backstage",
     "title": "docs(azure): move azure events module documentation to backstage.io",
     "url": "https://github.com/backstage/backstage/pull/36821",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-11-13",
-    "closed_at": null,
+    "closed_at": "2026-12-31",
     "labels": [
       "area:documentation",
       "area:microsite",
       "area:events",
       "size:medium",
-      "waiting-for:review"
+      "waiting-for:merge"
     ]
   },
   {
@@ -1118,7 +1118,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "area:catalog",
       "area:microsite",
       "size:medium",
-      "waiting-for:review"
+      "waiting-for:author"
     ]
   },
   {
@@ -1126,15 +1126,15 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "repo": "backstage/backstage",
     "title": "docs(catalog): move org plugin documentation to backstage.io",
     "url": "https://github.com/backstage/backstage/pull/36803",
-    "state": "open",
+    "state": "merged",
     "draft": false,
     "created_at": "2026-11-12",
-    "closed_at": null,
+    "closed_at": "2026-12-31",
     "labels": [
       "area:documentation",
       "area:microsite",
       "size:medium",
-      "waiting-for:review"
+      "waiting-for:merge"
     ]
   },
   {
