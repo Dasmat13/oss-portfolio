@@ -12,7 +12,7 @@ export interface AccountPullRequest {
   labels: string[];
 }
 
-export const ALL_ACCOUNT_PRS_SYNCED_AT = '2027-01-01';
+export const ALL_ACCOUNT_PRS_SYNCED_AT = '2027-01-02';
 
 export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
   {
@@ -1118,7 +1118,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
       "area:catalog",
       "area:microsite",
       "size:medium",
-      "waiting-for:author"
+      "waiting-for:review"
     ]
   },
   {
@@ -1143,7 +1143,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "title": "docs(catalog): move catalog import documentation to backstage.io",
     "url": "https://github.com/backstage/backstage/pull/36801",
     "state": "open",
-    "draft": true,
+    "draft": false,
     "created_at": "2026-11-12",
     "closed_at": null,
     "labels": [
@@ -1959,6 +1959,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "closed_at": null,
     "labels": [
       "release-note/minor",
+      "stale",
       "kind/community-contribution",
       "ail:3"
     ]
@@ -2945,7 +2946,7 @@ export const ALL_ACCOUNT_PRS: AccountPullRequest[] = [
     "created_at": "2026-08-02",
     "closed_at": null,
     "labels": [
-      "lifecycle/stale",
+      "lifecycle/rotten",
       "size/L",
       "needs-rebase"
     ]
